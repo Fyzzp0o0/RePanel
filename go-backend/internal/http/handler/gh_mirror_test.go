@@ -18,7 +18,7 @@ func fakeGitHubMirrorUpstream(t *testing.T, down *atomic.Bool) map[string]*atomi
 	t.Helper()
 	hits := map[string]*atomic.Int32{}
 	for _, p := range []string{
-		"/Fyzzp0o0/FLYX/releases/download/3.3.6/gost-amd64",
+		"/Fyzzp0o0/RePanel/releases/download/3.3.6/gost-amd64",
 		"/blob/gost-amd64",
 		"/v2fly/geoip/releases/latest",
 		"/v2fly/geoip/releases/download/202610/geoip.dat",
@@ -36,17 +36,17 @@ func fakeGitHubMirrorUpstream(t *testing.T, down *atomic.Bool) map[string]*atomi
 			return
 		}
 		switch r.URL.Path {
-		case "/Fyzzp0o0/FLYX/releases/download/3.3.6/gost-amd64":
+		case "/Fyzzp0o0/RePanel/releases/download/3.3.6/gost-amd64":
 			// GitHub sends release files on to its asset host.
 			http.Redirect(w, r, "/blob/gost-amd64", http.StatusFound)
 		case "/blob/gost-amd64":
 			_, _ = w.Write([]byte("agent-binary"))
 		// A moved repository: GitHub sends old URLs on.
 		case "/seren233/flyx/releases/download/3.3.6/gost-amd64", "/seren233/flyx/releases/latest":
-			w.Header().Set("Location", "http://"+r.Host+strings.Replace(r.URL.Path, "/seren233/flyx", "/Fyzzp0o0/FLYX", 1))
+			w.Header().Set("Location", "http://"+r.Host+strings.Replace(r.URL.Path, "/seren233/flyx", "/Fyzzp0o0/RePanel", 1))
 			w.WriteHeader(http.StatusMovedPermanently)
-		case "/Fyzzp0o0/FLYX/releases/latest":
-			w.Header().Set("Location", "https://github.com/Fyzzp0o0/FLYX/releases/tag/3.9.0")
+		case "/Fyzzp0o0/RePanel/releases/latest":
+			w.Header().Set("Location", "https://github.com/Fyzzp0o0/RePanel/releases/tag/3.9.0")
 			w.WriteHeader(http.StatusFound)
 		case "/v2fly/geoip/releases/latest":
 			w.Header().Set("Location", "https://github.com/v2fly/geoip/releases/tag/202610")
@@ -95,7 +95,7 @@ func mirrorGet(t *testing.T, target string, header ...string) *httptest.Response
 func TestGithubMirrorCachesReleaseFiles(t *testing.T) {
 	var down atomic.Bool
 	hits := fakeGitHubMirrorUpstream(t, &down)
-	const file = "https://github.com/Fyzzp0o0/FLYX/releases/download/3.3.6/gost-amd64"
+	const file = "https://github.com/Fyzzp0o0/RePanel/releases/download/3.3.6/gost-amd64"
 
 	for i := 0; i < 3; i++ {
 		rec := mirrorGet(t, file)
@@ -182,12 +182,12 @@ func TestGithubMirrorRefreshesAPIAndServesStale(t *testing.T) {
 func TestGithubMirrorRefusesOtherRepos(t *testing.T) {
 	for _, target := range []string{
 		"https://github.com/someone/else/releases/download/v1/file",
-		"https://github.com/Fyzzp0o0/FLYX/archive/refs/heads/main.zip",
-		"https://github.com/Fyzzp0o0/FLYX/releases/download/../../x/y",
+		"https://github.com/Fyzzp0o0/RePanel/archive/refs/heads/main.zip",
+		"https://github.com/Fyzzp0o0/RePanel/releases/download/../../x/y",
 		"https://api.github.com/repos/someone/else/releases",
 		"https://api.github.com/user",
 		"https://raw.githubusercontent.com/someone/else/main/x",
-		"https://example.com/Fyzzp0o0/FLYX/releases/download/v1/file",
+		"https://example.com/Fyzzp0o0/RePanel/releases/download/v1/file",
 		"https://gist.github.com/x",
 	} {
 		if rec := mirrorGet(t, target); rec.Code != http.StatusNotFound {

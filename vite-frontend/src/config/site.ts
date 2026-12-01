@@ -26,7 +26,7 @@ const SENSITIVE_CONFIG_KEYS = new Set([
   "cloudflare_secret_key",
 ]);
 const GITHUB_REPO =
-  import.meta.env.VITE_GITHUB_REPO || "https://github.com/Fyzzp0o0/FLYX";
+  import.meta.env.VITE_GITHUB_REPO || "https://github.com/Fyzzp0o0/RePanel";
 
 const shouldPersistConfigKey = (key: string) => {
   return !SENSITIVE_CONFIG_KEYS.has(key.trim().toLowerCase());

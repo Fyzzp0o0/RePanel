@@ -18,25 +18,25 @@ func fakePrivateGitHub(t *testing.T, token string) {
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		authed := r.Header.Get("Authorization") == "Bearer "+token
 		switch r.URL.Path {
-		case "/repos/Fyzzp0o0/FLYX":
+		case "/repos/Fyzzp0o0/RePanel":
 			if !authed {
 				http.NotFound(w, r)
 				return
 			}
 			_, _ = w.Write([]byte(`{"private":true}`))
-		case "/repos/Fyzzp0o0/FLYX/releases/latest":
+		case "/repos/Fyzzp0o0/RePanel/releases/latest":
 			if !authed {
 				http.NotFound(w, r)
 				return
 			}
 			_, _ = w.Write([]byte(`{"tag_name":"3.5.6"}`))
-		case "/repos/Fyzzp0o0/FLYX/releases/tags/3.5.6":
+		case "/repos/Fyzzp0o0/RePanel/releases/tags/3.5.6":
 			if !authed {
 				http.NotFound(w, r)
 				return
 			}
-			_, _ = w.Write([]byte(`{"assets":[{"name":"gost-amd64","url":"` + srv.URL + `/repos/Fyzzp0o0/FLYX/releases/assets/7"}]}`))
-		case "/repos/Fyzzp0o0/FLYX/releases/assets/7":
+			_, _ = w.Write([]byte(`{"assets":[{"name":"gost-amd64","url":"` + srv.URL + `/repos/Fyzzp0o0/RePanel/releases/assets/7"}]}`))
+		case "/repos/Fyzzp0o0/RePanel/releases/assets/7":
 			if !authed || r.Header.Get("Accept") != "application/octet-stream" {
 				http.NotFound(w, r)
 				return
@@ -80,14 +80,14 @@ func useGithubToken(t *testing.T, token string) {
 func TestGithubMirrorPrivateRepository(t *testing.T) {
 	fakePrivateGitHub(t, "tok")
 
-	if rec := mirrorGet(t, "https://github.com/Fyzzp0o0/FLYX/releases/download/3.5.6/gost-amd64"); rec.Code == http.StatusOK {
+	if rec := mirrorGet(t, "https://github.com/Fyzzp0o0/RePanel/releases/download/3.5.6/gost-amd64"); rec.Code == http.StatusOK {
 		t.Fatal("without a token a private release file cannot be fetched")
 	}
 
 	useGithubToken(t, "tok")
 	for _, target := range []string{
-		"https://github.com/Fyzzp0o0/FLYX/releases/download/3.5.6/gost-amd64",
-		"https://github.com/Fyzzp0o0/FLYX/releases/latest/download/gost-amd64",
+		"https://github.com/Fyzzp0o0/RePanel/releases/download/3.5.6/gost-amd64",
+		"https://github.com/Fyzzp0o0/RePanel/releases/latest/download/gost-amd64",
 	} {
 		rec := mirrorGet(t, target)
 		if rec.Code != http.StatusOK || rec.Body.String() != "private-agent" {
@@ -95,8 +95,8 @@ func TestGithubMirrorPrivateRepository(t *testing.T) {
 		}
 	}
 	// install.sh learns the tag from …/releases/latest.
-	rec := mirrorGet(t, "https://github.com/Fyzzp0o0/FLYX/releases/latest")
-	if rec.Code != http.StatusFound || !strings.HasSuffix(rec.Header().Get("Location"), "/Fyzzp0o0/FLYX/releases/tag/3.5.6") {
+	rec := mirrorGet(t, "https://github.com/Fyzzp0o0/RePanel/releases/latest")
+	if rec.Code != http.StatusFound || !strings.HasSuffix(rec.Header().Get("Location"), "/Fyzzp0o0/RePanel/releases/tag/3.5.6") {
 		t.Fatalf("latest tag: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
 }

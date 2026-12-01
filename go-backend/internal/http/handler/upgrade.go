@@ -23,7 +23,7 @@ type failedForward struct {
 // githubRepo is where releases (node installer, agent binaries, panel
 // compose files) are fetched from. Release builds set it to the repository
 // that built them via -ldflags "-X go-backend/internal/http/handler.githubRepo=owner/repo".
-var githubRepo = "Fyzzp0o0/FLYX"
+var githubRepo = "Fyzzp0o0/RePanel"
 
 const (
 	githubAPIBase  = "https://api.github.com"

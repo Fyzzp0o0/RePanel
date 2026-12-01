@@ -10,7 +10,7 @@ import {
   hasVersionUpdate,
 } from "@/utils/version-update";
 
-const FALLBACK_GITHUB_REPO = "https://github.com/kure29/flyx";
+const FALLBACK_GITHUB_REPO = "https://github.com/Fyzzp0o0/RePanel";
 
 interface VersionFooterProps {
   version: string;
