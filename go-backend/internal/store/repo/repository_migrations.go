@@ -617,7 +617,7 @@ func migrateTunnelProtocolsSecureOnly(db *gorm.DB) error {
 	if err := db.Exec(`
 		UPDATE tunnel SET protocol = COALESCE(
 			(SELECT ct.protocol FROM chain_tunnel ct
-			 WHERE ct.tunnel_id = tunnel.id AND ct.chain_type = 3
+			 WHERE ct.tunnel_id = tunnel.id AND ct.chain_type = '3'
 			 ORDER BY ct.inx ASC LIMIT 1),
 			'secure'
 		)
@@ -629,7 +629,7 @@ func migrateTunnelProtocolsSecureOnly(db *gorm.DB) error {
 	// Entry-hop rows carried the old default "tls"; align to secure.
 	if err := db.Exec(`
 		UPDATE chain_tunnel SET protocol = 'secure'
-		WHERE chain_type = 1 AND protocol NOT IN ('secure', 'securex')
+		WHERE chain_type = '1' AND protocol NOT IN ('secure', 'securex')
 	`).Error; err != nil {
 		return err
 	}
