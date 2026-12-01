@@ -2,6 +2,9 @@ name: Build Panel Release
 
 env:
   VERSION: "2.0.7-beta"  # 分支推送时使用的默认版本
+  # 3.19.2 为本仓库最后一个过渡版:构建后自升级与 Agent 线解析指向新仓库。
+  PANEL_REPO: "Fyzzp0o0/Elyra"
+  AGENT_REPO: "Fyzzp0o0/Elyra-agent"
 
 on:
   push:
@@ -96,11 +99,11 @@ jobs:
 
       - name: Build panel binary (AMD64)
         working-directory: ./go-backend
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X go-backend/internal/http/handler.githubRepo=${{ github.repository }}" -o paneld-linux-amd64 ./cmd/paneld
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X go-backend/internal/http/handler.githubRepo=${{ env.PANEL_REPO }} -X go-backend/internal/http/handler.githubAgentRepo=${{ env.AGENT_REPO }}" -o paneld-linux-amd64 ./cmd/paneld
 
       - name: Build panel binary (ARM64)
         working-directory: ./go-backend
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X go-backend/internal/http/handler.githubRepo=${{ github.repository }}" -o paneld-linux-arm64 ./cmd/paneld
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X go-backend/internal/http/handler.githubRepo=${{ env.PANEL_REPO }} -X go-backend/internal/http/handler.githubAgentRepo=${{ env.AGENT_REPO }}" -o paneld-linux-arm64 ./cmd/paneld
 
       - name: Generate SHA256 checksums
         working-directory: ./go-backend
