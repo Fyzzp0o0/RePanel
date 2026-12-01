@@ -152,6 +152,20 @@ func (s *Server) SetNodeOfflineHook(fn func(nodeID int64)) {
 }
 
 // IsNodeOnline reports whether the node has a live agent connection.
+// NodeSessionSecret returns the secret of the node's current live session,
+// or "" when the node has no session.
+func (s *Server) NodeSessionSecret(nodeID int64) string {
+	if s == nil {
+		return ""
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if ns, ok := s.nodes[nodeID]; ok {
+		return ns.secret
+	}
+	return ""
+}
+
 func (s *Server) IsNodeOnline(nodeID int64) bool {
 	if s == nil {
 		return false

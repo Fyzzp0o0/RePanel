@@ -664,6 +664,18 @@ func (h *Handler) nodeResetSecret(w http.ResponseWriter, r *http.Request) {
 		"secret": newSecret,
 	}, 15*time.Second)
 	if err != nil || !result.Success {
+		// 响应可能因节点换钥后立即断开而丢失:轮询确认节点是否
+		// 已用新密钥重连——若是,视为成功而非离线。
+		for i := 0; i < 6; i++ {
+			time.Sleep(1 * time.Second)
+			if h.wsServer.IsNodeOnline(req.ID) && h.wsServer.NodeSessionSecret(req.ID) == newSecret {
+				response.WriteJSON(w, response.OK(map[string]interface{}{
+					"secret":  newSecret,
+					"message": "密钥已重置,节点已用新密钥重连。",
+				}))
+				return
+			}
+		}
 		// 新密钥已在库中生效:旧密钥作废,离线节点需重装恢复。
 		response.WriteJSON(w, response.OK(map[string]interface{}{
 			"secret":  newSecret,
