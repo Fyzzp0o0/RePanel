@@ -207,6 +207,17 @@ jobs:
           # 注入固定版本号，使从 Release 页下载的脚本只安装该版本
           sed -i "s|^PINNED_VERSION=\"\"|PINNED_VERSION=\"${VERSION}\"|" ./artifacts/panel_install.sh
 
+      - name: Sign checksums (Ed25519)
+        env:
+          ED25519_SIGN_KEY: ${{ secrets.ED25519_SIGN_KEY }}
+        run: |
+          echo "$ED25519_SIGN_KEY" > /tmp/release-signing.pem
+          chmod 600 /tmp/release-signing.pem
+          for f in ./artifacts/*.sha256; do
+            openssl pkeyutl -sign -rawin -inkey /tmp/release-signing.pem -in "$f" -out "$f.sig"
+          done
+          ls -la ./artifacts/
+
       - name: Create Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -230,11 +241,14 @@ jobs:
           gh release upload "${VERSION}" ./artifacts/paneld-linux-amd64 --clobber
           gh release upload "${VERSION}" ./artifacts/paneld-linux-arm64 --clobber
           gh release upload "${VERSION}" ./artifacts/paneld-linux-amd64.sha256 --clobber
+          gh release upload "${VERSION}" ./artifacts/paneld-linux-amd64.sha256.sig --clobber
           gh release upload "${VERSION}" ./artifacts/paneld-linux-arm64.sha256 --clobber
+          gh release upload "${VERSION}" ./artifacts/paneld-linux-arm64.sha256.sig --clobber
 
           echo "📤 上传前端静态包..."
           gh release upload "${VERSION}" ./artifacts/flyx-frontend.tar.gz --clobber
           gh release upload "${VERSION}" ./artifacts/flyx-frontend.tar.gz.sha256 --clobber
+          gh release upload "${VERSION}" ./artifacts/flyx-frontend.tar.gz.sha256.sig --clobber
 
           echo "📤 上传安装脚本..."
           gh release upload "${VERSION}" ./artifacts/panel_install.sh --clobber

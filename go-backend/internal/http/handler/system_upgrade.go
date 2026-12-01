@@ -569,7 +569,8 @@ func (h *Handler) downloadReleaseAsset(version, filename string) ([]byte, error)
 }
 
 // verifyReleaseChecksum checks that data matches the hex digest published in
-// the "<asset>.sha256" file (the format sha256sum writes).
+// the "<asset>.sha256" file (the format sha256sum writes), then verifies
+// the Ed25519 release signature over the checksum file itself.
 func (h *Handler) verifyReleaseChecksum(version, filename string, data []byte) error {
 	sum, err := h.downloadReleaseAsset(version, filename+".sha256")
 	if err != nil {
@@ -582,6 +583,9 @@ func (h *Handler) verifyReleaseChecksum(version, filename string, data []byte) e
 	digest := sha256.Sum256(data)
 	if !strings.EqualFold(fields[0], hex.EncodeToString(digest[:])) {
 		return fmt.Errorf("%s 校验和不匹配", filename)
+	}
+	if err := h.verifyReleaseChecksumSignature(version, filename, sum); err != nil {
+		return err
 	}
 	return nil
 }

@@ -632,3 +632,48 @@ func defaultNodeForwardMode(mode string) string {
 		return "agent"
 	}
 }
+
+// nodeResetSecret rotates a node's long-term secret: the new secret is
+// persisted first (old credential becomes invalid), then pushed to the
+// online node over the live WS so it swaps and reconnects. Offline nodes
+// are left with a revoked credential and need a reinstall command.
+func (h *Handler) nodeResetSecret(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		response.WriteJSON(w, response.ErrDefault("请求失败"))
+		return
+	}
+	var req struct {
+		ID int64 `json:"id"`
+	}
+	if err := decodeJSON(r.Body, &req); err != nil {
+		response.WriteJSON(w, response.ErrDefault("请求参数错误"))
+		return
+	}
+	if req.ID <= 0 {
+		response.WriteJSON(w, response.ErrDefault("服务器ID无效"))
+		return
+	}
+
+	newSecret := newTunnelSecret()
+	if err := h.repo.RotateNodeSecretAndClearToken(req.ID, newSecret); err != nil {
+		response.WriteJSON(w, response.Err(-2, err.Error()))
+		return
+	}
+
+	result, err := h.wsServer.SendCommand(req.ID, "RotateSecret", map[string]interface{}{
+		"secret": newSecret,
+	}, 15*time.Second)
+	if err != nil || !result.Success {
+		// 新密钥已在库中生效:旧密钥作废,离线节点需重装恢复。
+		response.WriteJSON(w, response.OK(map[string]interface{}{
+			"secret":  newSecret,
+			"warning": "节点离线或未响应:旧密钥已作废。请重新生成安装命令并重装该节点以恢复连接。",
+		}))
+		return
+	}
+
+	response.WriteJSON(w, response.OK(map[string]interface{}{
+		"secret":  newSecret,
+		"message": "密钥已重置并推送到节点,节点将自动重连。",
+	}))
+}

@@ -340,6 +340,13 @@ func TestVerifyReleaseChecksumMatches(t *testing.T) {
 				Body:       io.NopCloser(strings.NewReader(hex.EncodeToString(sum[:]) + "  paneld-linux-amd64\n")),
 			}, nil
 		}
+		if strings.HasSuffix(url, ".sha256.sig") {
+			// 旧发布无签名文件:兼容路径,跳过验签。
+			return &http.Response{
+				StatusCode: http.StatusNotFound,
+				Body:       io.NopCloser(strings.NewReader("not found")),
+			}, nil
+		}
 		return &http.Response{
 			StatusCode: http.StatusOK,
 			Body:       io.NopCloser(bytes.NewReader(data)),

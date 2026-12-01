@@ -212,6 +212,9 @@ export const checkNodeStatus = (nodeId?: number) => {
   return Network.post("/node/check-status", params);
 };
 
+export const resetNodeSecret = (id: number) =>
+  Network.post("/node/reset-secret", { id });
+
 export const upgradeNode = (
   id: number,
   version?: string,

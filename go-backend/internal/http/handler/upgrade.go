@@ -324,10 +324,12 @@ func (h *Handler) nodeUpgrade(w http.ResponseWriter, r *http.Request) {
 
 	downloadURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}")
 	checksumURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}.sha256")
+	signatureURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}.sha256.sig")
 
 	result, err := h.wsServer.SendCommand(req.ID, "UpgradeAgent", map[string]interface{}{
-		"downloadUrl": downloadURL,
-		"checksumUrl": checksumURL,
+		"downloadUrl":  downloadURL,
+		"checksumUrl":  checksumURL,
+		"signatureUrl": signatureURL,
 	}, upgradeTimeout)
 	if err != nil {
 		response.WriteJSON(w, response.Err(-2, fmt.Sprintf("升级失败: %v", err)))

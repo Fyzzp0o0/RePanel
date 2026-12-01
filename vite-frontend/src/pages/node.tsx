@@ -37,6 +37,7 @@ import {
   updateNodeOrder,
   batchDeleteNodes,
   upgradeNode,
+  resetNodeSecret,
   batchUpgradeNodes,
   getNodeReleases,
   rollbackNode,
@@ -974,6 +975,33 @@ export default function NodePage({
     },
     [loadReleasesByChannel],
   );
+
+  // 重置节点密钥:在线节点实时换钥重连,离线节点旧密钥作废需重装。
+  const handleResetSecret = async (node: Node) => {
+    if (
+      !window.confirm(
+        `确定重置服务器「${node.name}」的密钥吗？\n在线节点将自动换钥重连;离线节点的旧密钥会立即作废,需重新生成安装命令重装。`,
+      )
+    )
+      return;
+    try {
+      const res = await resetNodeSecret(node.id);
+      if (res.code === 0) {
+        const data = res.data as
+          | { secret?: string; message?: string; warning?: string }
+          | undefined;
+        if (data?.warning) {
+          toast(String(data.warning), { icon: "⚠️" });
+        } else {
+          toast.success(String(data?.message || "密钥已重置"));
+        }
+      } else {
+        toast.error(res.msg || "重置失败");
+      }
+    } catch {
+      toast.error("网络错误,请重试");
+    }
+  };
 
   // 确认升级（从版本弹窗）
   const handleConfirmUpgrade = async () => {
@@ -2296,6 +2324,11 @@ export default function NodePage({
                         label: "安装命令",
                         color: "primary" as const,
                         onPress: () => openInstallSelector(node),
+                      },
+                      {
+                        key: "reset-secret",
+                        label: "重置密钥",
+                        onPress: () => handleResetSecret(node),
                       },
                       {
                         key: "tune",
