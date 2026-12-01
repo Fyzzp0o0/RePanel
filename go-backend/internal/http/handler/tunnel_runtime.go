@@ -42,7 +42,7 @@ func (h *Handler) applyTunnelRuntimeWithMode(state *tunnelCreateState, upsert bo
 		} else {
 			targets = h.orderBestExitTargets(state.TunnelID, inNode.NodeID, targets)
 		}
-		chainData, err := buildTunnelChainConfig(state.TunnelID, inNode.NodeID, targets, state.Nodes, state.IPPreference, state.Secret)
+		chainData, err := buildTunnelChainConfig(state.TunnelID, inNode.NodeID, targets, state.Nodes, state.IPPreference, state.Secret, state.Transport)
 		if err != nil {
 			return createdChains, createdServices, err
 		}
@@ -67,7 +67,7 @@ func (h *Handler) applyTunnelRuntimeWithMode(state *tunnelCreateState, upsert bo
 			if node != nil && (node.IsRemote == 1 || node.Status != 1) {
 				continue
 			}
-			chainData, err := buildTunnelChainConfig(state.TunnelID, chainNode.NodeID, nextTargets, state.Nodes, state.IPPreference, state.Secret)
+			chainData, err := buildTunnelChainConfig(state.TunnelID, chainNode.NodeID, nextTargets, state.Nodes, state.IPPreference, state.Secret, state.Transport)
 			if err != nil {
 				return createdChains, createdServices, err
 			}
@@ -155,7 +155,7 @@ func (h *Handler) applyBestExitChainOrder(tunnelID, ownerNodeID int64, outNodes 
 	if t, err := h.getTunnelRecord(tunnelID); err == nil && t != nil {
 		secret = t.Secret
 	}
-	chainData, err := buildTunnelChainConfig(tunnelID, ownerNodeID, targets, nodes, ipPreference, secret)
+	chainData, err := buildTunnelChainConfig(tunnelID, ownerNodeID, targets, nodes, ipPreference, secret, "tcp")
 	if err != nil {
 		log.Printf("best_exit: build chain failed tunnel=%d owner=%d err=%v", tunnelID, ownerNodeID, err)
 		return err
@@ -362,7 +362,7 @@ func isNodeOfflineOrTimeoutError(err error) bool {
 	return shouldDeferTunnelRuntimeApplyError(err)
 }
 
-func buildTunnelChainConfig(tunnelID int64, fromNodeID int64, targets []tunnelRuntimeNode, nodes map[int64]*nodeRecord, ipPreference string, secret string) (map[string]interface{}, error) {
+func buildTunnelChainConfig(tunnelID int64, fromNodeID int64, targets []tunnelRuntimeNode, nodes map[int64]*nodeRecord, ipPreference string, secret string, transport string) (map[string]interface{}, error) {
 	fromNode := nodes[fromNodeID]
 	if fromNode == nil {
 		return nil, errors.New("服务器不存在")
@@ -400,7 +400,7 @@ func buildTunnelChainConfig(tunnelID int64, fromNodeID int64, targets []tunnelRu
 			"name":      fmt.Sprintf("node_%d", idx+1),
 			"addr":      processServerAddress(fmt.Sprintf("%s:%d", host, port)),
 			"connector": connector,
-			"dialer":    buildTunnelDialerConfig(protocol, secret, tunnelRuleID(tunnelID)),
+			"dialer":    buildTunnelDialerConfigWithTransport(protocol, secret, tunnelRuleID(tunnelID), transport),
 		})
 	}
 
@@ -549,14 +549,24 @@ func nodeDisplayName(node *nodeRecord) string {
 }
 
 func buildTunnelDialerConfig(protocol, secret, ruleID string) map[string]interface{} {
+	return buildTunnelDialerConfigWithTransport(protocol, secret, ruleID, "tcp")
+}
+
+// buildTunnelDialerConfigWithTransport builds the hop dialer; transport
+// "kcp" enables the UDP/KCP data plane (metadata "kcp": true).
+func buildTunnelDialerConfigWithTransport(protocol, secret, ruleID, transport string) map[string]interface{} {
 	dialer := map[string]interface{}{
 		"type": protocol,
 	}
 	if isSecureTunnelProtocol(protocol) {
-		dialer["metadata"] = map[string]interface{}{
+		md := map[string]interface{}{
 			tunnelMetadataSecretKey: secret,
 			tunnelMetadataRuleIDKey: ruleID,
 		}
+		if transport == "kcp" {
+			md["kcp"] = true
+		}
+		dialer["metadata"] = md
 	}
 	return dialer
 }

@@ -23,11 +23,16 @@ func (h *Handler) reconstructTunnelState(tunnelID int64) (*tunnelCreateState, er
 
 	ipPreference := h.repo.GetTunnelIPPreference(tunnelID)
 
+	transport := strings.ToLower(strings.TrimSpace(tunnel.Transport))
+	if transport != "kcp" {
+		transport = "tcp"
+	}
 	state := &tunnelCreateState{
 		TunnelID:     tunnelID,
 		Type:         tunnel.Type,
 		IPPreference: ipPreference,
 		Secret:       tunnel.Secret,
+		Transport:    transport,
 		InNodes:      make([]tunnelRuntimeNode, 0),
 		ChainHops:    make([][]tunnelRuntimeNode, 0),
 		OutNodes:     make([]tunnelRuntimeNode, 0),
@@ -114,11 +119,18 @@ type tunnelCreateState struct {
 	// Secret is the tunnel key material for secure/securex tunnels,
 	// generated at creation and preserved on updates.
 	Secret string
+	// Transport is the link transport: "tcp" (default) or "kcp".
+	Transport string
 }
 
 func (h *Handler) prepareTunnelCreateState(tx *gorm.DB, req map[string]interface{}, tunnelType int, excludeTunnelID int64) (*tunnelCreateState, error) {
+	transport := strings.ToLower(strings.TrimSpace(asString(req["transport"])))
+	if transport != "kcp" {
+		transport = "tcp"
+	}
 	state := &tunnelCreateState{
 		Type:      tunnelType,
+		Transport: transport,
 		InNodes:   make([]tunnelRuntimeNode, 0),
 		ChainHops: make([][]tunnelRuntimeNode, 0),
 		OutNodes:  make([]tunnelRuntimeNode, 0),

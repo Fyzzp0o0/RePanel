@@ -92,13 +92,13 @@ func TestFederationDualPanelMiddleExitAutoPortContract(t *testing.T) {
 			"flow":   2,
 			"status": 1,
 			"inNodeId": []map[string]interface{}{
-				{"nodeId": entryRemoteNodeID, "protocol": "tls", "strategy": "round"},
+				{"nodeId": entryRemoteNodeID, "protocol": "secure", "strategy": "round"},
 			},
 			"chainNodes": [][]map[string]interface{}{
-				{{"nodeId": middleRemoteNodeID, "protocol": "tls", "strategy": "round"}},
+				{{"nodeId": middleRemoteNodeID, "protocol": "secure", "strategy": "round"}},
 			},
 			"outNodeId": []map[string]interface{}{
-				{"nodeId": exitRemoteNodeID, "protocol": "tls", "strategy": "round"},
+				{"nodeId": exitRemoteNodeID, "protocol": "secure", "strategy": "round"},
 			},
 		}
 		body, err := json.Marshal(payload)
@@ -238,13 +238,13 @@ func TestFederationDualPanelRemoteDiagnosisContract(t *testing.T) {
 		"flow":   2,
 		"status": 1,
 		"inNodeId": []map[string]interface{}{
-			{"nodeId": entryRemoteNodeID, "protocol": "tls", "strategy": "round"},
+			{"nodeId": entryRemoteNodeID, "protocol": "secure", "strategy": "round"},
 		},
 		"chainNodes": [][]map[string]interface{}{
-			{{"nodeId": middleRemoteNodeID, "protocol": "tls", "strategy": "round"}},
+			{{"nodeId": middleRemoteNodeID, "protocol": "secure", "strategy": "round"}},
 		},
 		"outNodeId": []map[string]interface{}{
-			{"nodeId": exitRemoteNodeID, "protocol": "tls", "strategy": "round"},
+			{"nodeId": exitRemoteNodeID, "protocol": "secure", "strategy": "round"},
 		},
 	}
 	body, err := json.Marshal(createPayload)
@@ -388,13 +388,13 @@ func TestFederationDualPanelRemoteEntryRuntimeContract(t *testing.T) {
 			"flow":   2,
 			"status": 1,
 			"inNodeId": []map[string]interface{}{
-				{"nodeId": entryRemoteNodeID, "protocol": "tls", "strategy": "round"},
+				{"nodeId": entryRemoteNodeID, "protocol": "secure", "strategy": "round"},
 			},
 			"chainNodes": [][]map[string]interface{}{
-				{{"nodeId": middleRemoteNodeID, "protocol": "tls", "strategy": "round"}},
+				{{"nodeId": middleRemoteNodeID, "protocol": "secure", "strategy": "round"}},
 			},
 			"outNodeId": []map[string]interface{}{
-				{"nodeId": exitRemoteNodeID, "protocol": "tls", "strategy": "round"},
+				{"nodeId": exitRemoteNodeID, "protocol": "secure", "strategy": "round"},
 			},
 		}
 		body, err := json.Marshal(payload)

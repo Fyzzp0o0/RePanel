@@ -201,6 +201,7 @@ func (r *Repository) GetTunnelRecord(tunnelID int64) (*model.TunnelRecord, error
 		TrafficRatio:    t.TrafficRatio,
 		Protocol:        t.Protocol,
 		ProbeTargetHost: t.ProbeTargetHost,
+		Transport:       t.Transport,
 		ProbeTargetPort: t.ProbeTargetPort,
 		Engine:          t.Engine,
 	}

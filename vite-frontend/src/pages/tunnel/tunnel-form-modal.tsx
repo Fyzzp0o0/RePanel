@@ -717,6 +717,35 @@ export function TunnelFormModal({
                               </Select>
                             </div>
 
+                            {/* 传输选择 - 链路传输层(TCP / UDP-KCP) */}
+                            <Select
+                              classNames={{
+                                label: "text-xs",
+                                value: "text-sm",
+                              }}
+                              label="传输"
+                              placeholder="选择传输"
+                              selectedKeys={[form.transport || "tcp"]}
+                              variant="bordered"
+                              onSelectionChange={(keys) => {
+                                const selectedKey = Array.from(
+                                  keys,
+                                )[0] as string;
+                                if (
+                                  selectedKey === "tcp" ||
+                                  selectedKey === "kcp"
+                                ) {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    transport: selectedKey,
+                                  }));
+                                }
+                              }}
+                            >
+                              <SelectItem key="tcp">TCP(默认)</SelectItem>
+                              <SelectItem key="kcp">UDP-KCP</SelectItem>
+                            </Select>
+
                             {/* 协议选择 - 25% */}
                             <Select
                               classNames={{

@@ -86,6 +86,7 @@ systemctl start flyx-panel
 
 | 日期 | 版本 | 说明 |
 |---|---|---|
+| 2026-12-02 | 面板 3.18.0 / Agent 1.3.0 | UDP/KCP 数据面:Secure/SecureX 端口双栈(TCP+KCP 同端口),隧道新增 transport 选择(tcp/kcp),KCP 会话握手 0x40/nat=2 + framed-AEAD 帧流;段级加密 AES-128-CTR/ChaCha20 |
 | 2026-12-02 | 面板 3.17.0 / Agent 1.2.0 | ①通信加固 B:节点安装命令内嵌一次性引导 Token,首连注册换取长期 Secret(面板旋转密钥经 WS 升级响应头回传,Agent 持久化并清除 Token;旧 Secret 路径兼容存量节点);②纯 wss 收紧(面板已启用 TLS);③修复节点安装命令按 Agent 线下载 install.sh |
 | 2026-12-02 | 面板 3.16.0 / Agent 1.1.0 | ①通信加固:Secret 移出 URL 改握手 Header(兼容旧形态),Agent 去 ws 明文兜底;②链路协议剥离:仅保留 Secure/SecureX,删除 TLS/WSS/TCP/MTLS/MWSS/MTCP/KCP 的面板选项、Agent 注册与源码包 |
 | 2026-12-02 | 面板 3.15.0 / Agent 1.0.0 | 发布单元拆分:面板/Agent 独立版本线与工作流 |

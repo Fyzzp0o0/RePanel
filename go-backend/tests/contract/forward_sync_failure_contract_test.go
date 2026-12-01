@@ -203,11 +203,11 @@ func TestTunnelUpdateRecoversFromAddressInUseContract(t *testing.T) {
 		"trafficRatio": 1.0,
 		"status":       1,
 		"inNodeId": []map[string]interface{}{
-			{"nodeId": entryNodeID, "protocol": "tls", "strategy": "round"},
+			{"nodeId": entryNodeID, "protocol": "secure", "strategy": "round"},
 		},
 		"chainNodes": []interface{}{},
 		"outNodeId": []map[string]interface{}{
-			{"nodeId": exitNodeID, "protocol": "tls", "strategy": "round", "port": 43101, "connectIp": "10.41.0.99"},
+			{"nodeId": exitNodeID, "protocol": "secure", "strategy": "round", "port": 43101, "connectIp": "10.41.0.99"},
 		},
 	}
 	body, err := json.Marshal(payload)
@@ -382,11 +382,11 @@ func TestTunnelUpdateChangesEntryNodeButLeavesOldForwardRuntimeContract(t *testi
 		"trafficRatio": 1.0,
 		"status":       1,
 		"inNodeId": []map[string]interface{}{
-			{"nodeId": newEntryNodeID, "protocol": "tls", "strategy": "round"},
+			{"nodeId": newEntryNodeID, "protocol": "secure", "strategy": "round"},
 		},
 		"chainNodes": []interface{}{},
 		"outNodeId": []map[string]interface{}{
-			{"nodeId": exitNodeID, "protocol": "tls", "strategy": "round", "port": 53001},
+			{"nodeId": exitNodeID, "protocol": "secure", "strategy": "round", "port": 53001},
 		},
 	}
 	body, err := json.Marshal(payload)
@@ -517,7 +517,7 @@ func TestTunnelUpdateEntryTransitionsCleanupForwardRuntimeContract(t *testing.T)
 			"inNodeId":     entries,
 			"chainNodes":   []interface{}{},
 			"outNodeId": []map[string]interface{}{
-				{"nodeId": exitNodeID, "protocol": "tls", "strategy": "round", "port": 57001},
+				{"nodeId": exitNodeID, "protocol": "secure", "strategy": "round", "port": 57001},
 			},
 		}
 		body, err := json.Marshal(payload)
@@ -533,8 +533,8 @@ func TestTunnelUpdateEntryTransitionsCleanupForwardRuntimeContract(t *testing.T)
 	}
 
 	updateTunnelEntries([]map[string]interface{}{
-		{"nodeId": entryA, "protocol": "tls", "strategy": "round"},
-		{"nodeId": entryB, "protocol": "tls", "strategy": "round"},
+		{"nodeId": entryA, "protocol": "secure", "strategy": "round"},
+		{"nodeId": entryB, "protocol": "secure", "strategy": "round"},
 	})
 
 	afterMulti := mustQueryNodePorts(t, r, `SELECT node_id, port FROM forward_port WHERE forward_id = ? ORDER BY id ASC`, forwardID)
@@ -549,7 +549,7 @@ func TestTunnelUpdateEntryTransitionsCleanupForwardRuntimeContract(t *testing.T)
 	}
 
 	updateTunnelEntries([]map[string]interface{}{
-		{"nodeId": entryC, "protocol": "tls", "strategy": "round"},
+		{"nodeId": entryC, "protocol": "secure", "strategy": "round"},
 	})
 
 	afterSingle := mustQueryNodePorts(t, r, `SELECT node_id, port FROM forward_port WHERE forward_id = ? ORDER BY id ASC`, forwardID)

@@ -427,6 +427,7 @@ export default function TunnelPage({
             .join("\n")
         : "",
       ipPreference: tunnel.ipPreference || "",
+      transport: tunnel.transport === "kcp" ? "kcp" : "tcp",
       probeTargetHost: tunnel.probeTargetHost || "",
       probeTargetPort: tunnel.probeTargetPort || 0,
       engine: tunnel.engine || "",

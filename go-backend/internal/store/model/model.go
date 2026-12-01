@@ -315,11 +315,13 @@ type StatisticsFlow struct {
 func (StatisticsFlow) TableName() string { return "statistics_flow" }
 
 type Tunnel struct {
-	ID              int64          `gorm:"primaryKey;autoIncrement"`
-	Name            string         `gorm:"type:varchar(100);not null"`
-	TrafficRatio    float64        `gorm:"column:traffic_ratio;not null;default:1.0"`
-	Type            int            `gorm:"not null"`
-	Protocol        string         `gorm:"type:varchar(10);not null;default:'tls'"`
+	ID           int64   `gorm:"primaryKey;autoIncrement"`
+	Name         string  `gorm:"type:varchar(100);not null"`
+	TrafficRatio float64 `gorm:"column:traffic_ratio;not null;default:1.0"`
+	Type         int     `gorm:"not null"`
+	Protocol     string  `gorm:"type:varchar(10);not null;default:'tls'"`
+	// Transport 是链路传输:tcp(默认)或 kcp(UDP/KCP 数据面)。
+	Transport       string         `gorm:"type:varchar(10);not null;default:'tcp'"`
 	Flow            int64          `gorm:"not null"`
 	CreatedTime     int64          `gorm:"column:created_time;not null"`
 	UpdatedTime     int64          `gorm:"column:updated_time;not null"`
@@ -984,6 +986,7 @@ type TunnelRecord struct {
 	ProbeTargetPort int
 	Engine          string
 	Secret          string
+	Transport       string
 }
 
 type UserQuotaView struct {

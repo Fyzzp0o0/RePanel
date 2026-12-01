@@ -1094,3 +1094,14 @@ func (r *Repository) ListNodeTrafficPlans() ([]model.Node, error) {
 		"traffic_adjust_up", "traffic_adjust_down", "traffic_adjust_period").Find(&nodes).Error
 	return nodes, err
 }
+
+// UpdateTunnelTransport updates the tunnel link transport ("tcp"/"kcp").
+func (r *Repository) UpdateTunnelTransport(tx *gorm.DB, tunnelID int64, transport string) error {
+	if r == nil || r.db == nil {
+		return errors.New("repository not initialized")
+	}
+	if transport != "kcp" {
+		transport = "tcp"
+	}
+	return tx.Model(&model.Tunnel{}).Where("id = ?", tunnelID).Update("transport", transport).Error
+}

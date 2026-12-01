@@ -71,10 +71,18 @@ e9 + 233×00             padding(len=233 ∈[150,250],无 md5auth)
 - 密钥**零派生**:直接 `AESGCM(Secret[:16])`;
 - 密钥在节点重启+重新同步后不变(面板持久化下发)。
 
-## 6. 待办(UDP/KCP)
+## 6. UDP/KCP 数据面(2026-12-02 实现)
 
-- 抓取 UDP 10001 流量(KCP+AEAD),用同一密钥解密验证帧一致性(报告对 UDP 仅调用级还原);
-- IPv6 环境复测 md5auth 形态;
-- nat=2 配对模式的触发条件(疑似特定转发模式)。
+- 已实现:Secure/SecureX 端口双栈(TCP + UDP 同端口),UDP 侧为
+  KCP(kcp-go v5)会话 + 同一 framed-AEAD 帧流;
+- 握手:与 TCP 同构,类型字节 `0x40`('@')、nat=2 为 UDP 正式会话
+  (nat=1 探测回复裸 IP 后关闭,与 TCP 一致);
+- 段级加密:kcp-go BlockCrypt 契约(16B 包 nonce 头、块长不可扩展)决定
+  采用同 AEAD 的流模式(Secure=AES-128-CTR、SecureX=ChaCha20,密钥派生
+  与帧层一致);帧层 AEAD 提供完整性;
+- 假设与未验证项:PFG 的 KCP 会话参数(窗口/重传/FEC)与段级加密实现
+  未做字节级抓包比对(原报告对 UDP 仅调用级还原);与 PFG 节点的 UDP
+  直连互通需有 PFG 环境时复测;
+- 其余待办:IPv6 环境复测 md5auth 形态;nat=2 TCP 配对模式触发条件。
 
 *验证日期:2026-12-01。抓包与密钥提取均为黑盒实测,无授权绕过内容。*

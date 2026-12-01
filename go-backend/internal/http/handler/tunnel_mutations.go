@@ -190,6 +190,7 @@ func (h *Handler) tunnelCreate(w http.ResponseWriter, r *http.Request) {
 		ProbeTargetPort: probeTargetPort,
 		Engine:          engine,
 		Secret:          tunnelSecret,
+		Transport:       runtimeState.Transport,
 	}
 	if err := tx.Create(&tunnel).Error; err != nil {
 		response.WriteJSON(w, response.Err(-2, err.Error()))
@@ -484,6 +485,10 @@ func (h *Handler) tunnelUpdate(w http.ResponseWriter, r *http.Request) {
 	if err := h.repo.UpdateTunnelTx(validationTx, id, asString(req["name"]), typeVal,
 		flow, trafficRatio, asInt(req["status"], 1),
 		inIp, ipPreference, updateProtocol, probeTargetHost, probeTargetPort, now, updateSecret); err != nil {
+		response.WriteJSON(w, response.Err(-2, err.Error()))
+		return
+	}
+	if err := h.repo.UpdateTunnelTransport(validationTx, id, runtimeState.Transport); err != nil {
 		response.WriteJSON(w, response.Err(-2, err.Error()))
 		return
 	}
