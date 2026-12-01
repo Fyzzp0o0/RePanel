@@ -478,13 +478,6 @@ export function TunnelFormModal({
                                     }
                                   }}
                                 >
-                                  <SelectItem key="tls">TLS</SelectItem>
-                                  <SelectItem key="wss">WSS</SelectItem>
-                                  <SelectItem key="tcp">TCP</SelectItem>
-                                  <SelectItem key="mtls">MTLS</SelectItem>
-                                  <SelectItem key="mwss">MWSS</SelectItem>
-                                  <SelectItem key="mtcp">MTCP</SelectItem>
-                                  <SelectItem key="kcp">KCP</SelectItem>
                                   <SelectItem key="secure">Secure</SelectItem>
                                   <SelectItem key="securex">SecureX</SelectItem>
                                 </Select>
@@ -787,13 +780,6 @@ export function TunnelFormModal({
                                 }
                               }}
                             >
-                              <SelectItem key="tls">TLS</SelectItem>
-                              <SelectItem key="wss">WSS</SelectItem>
-                              <SelectItem key="tcp">TCP</SelectItem>
-                              <SelectItem key="mtls">MTLS</SelectItem>
-                              <SelectItem key="mwss">MWSS</SelectItem>
-                              <SelectItem key="mtcp">MTCP</SelectItem>
-                              <SelectItem key="kcp">KCP</SelectItem>
                               <SelectItem key="secure">Secure</SelectItem>
                               <SelectItem key="securex">SecureX</SelectItem>
                             </Select>

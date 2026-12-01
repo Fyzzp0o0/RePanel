@@ -86,4 +86,5 @@ systemctl start flyx-panel
 
 | 日期 | 版本 | 说明 |
 |---|---|---|
+| 2026-12-02 | 面板 3.16.0 / Agent 1.1.0 | ①通信加固:Secret 移出 URL 改握手 Header(兼容旧形态),Agent 去 ws 明文兜底;②链路协议剥离:仅保留 Secure/SecureX,删除 TLS/WSS/TCP/MTLS/MWSS/MTCP/KCP 的面板选项、Agent 注册与源码包 |
 | 2026-12-02 | 面板 3.15.0 / Agent 1.0.0 | 发布单元拆分:面板/Agent 独立版本线与工作流 |

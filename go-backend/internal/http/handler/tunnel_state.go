@@ -134,7 +134,7 @@ func (h *Handler) prepareTunnelCreateState(tx *gorm.DB, req map[string]interface
 		nodeIDs = append(nodeIDs, nodeID)
 		state.InNodes = append(state.InNodes, tunnelRuntimeNode{
 			NodeID:    nodeID,
-			Protocol:  defaultString(asString(item["protocol"]), "tls"),
+			Protocol:  defaultString(asString(item["protocol"]), TunnelProtocolSecure),
 			Strategy:  defaultString(asString(item["strategy"]), "round"),
 			ChainType: 1,
 		})
@@ -188,7 +188,7 @@ func (h *Handler) prepareTunnelCreateState(tx *gorm.DB, req map[string]interface
 			}
 			state.OutNodes = append(state.OutNodes, tunnelRuntimeNode{
 				NodeID:    nodeID,
-				Protocol:  defaultString(asString(item["protocol"]), "tls"),
+				Protocol:  defaultString(asString(item["protocol"]), TunnelProtocolSecure),
 				Strategy:  defaultString(asString(item["strategy"]), "round"),
 				ChainType: 3,
 				Port:      port,
@@ -227,7 +227,7 @@ func (h *Handler) prepareTunnelCreateState(tx *gorm.DB, req map[string]interface
 				}
 				hop = append(hop, tunnelRuntimeNode{
 					NodeID:    nodeID,
-					Protocol:  defaultString(asString(item["protocol"]), "tls"),
+					Protocol:  defaultString(asString(item["protocol"]), TunnelProtocolSecure),
 					Strategy:  defaultString(asString(item["strategy"]), "round"),
 					Inx:       hopIdx + 1,
 					ChainType: 2,
@@ -470,7 +470,7 @@ func (h *Handler) replaceTunnelChainsTx(tx *gorm.DB, tunnelID int64, req map[str
 			sql.NullInt64{},
 			defaultString(asString(n["strategy"]), "round"),
 			i+1,
-			defaultString(asString(n["protocol"]), "tls"),
+			defaultString(asString(n["protocol"]), TunnelProtocolSecure),
 			"",
 		); err != nil {
 			return err
@@ -498,7 +498,7 @@ func (h *Handler) replaceTunnelChainsTx(tx *gorm.DB, tunnelID int64, req map[str
 			sql.NullInt64{Int64: int64(port), Valid: true},
 			defaultString(asString(n["strategy"]), "round"),
 			i+1,
-			defaultString(asString(n["protocol"]), "tls"),
+			defaultString(asString(n["protocol"]), TunnelProtocolSecure),
 			connectIp,
 		); err != nil {
 			return err
@@ -528,7 +528,7 @@ func (h *Handler) replaceTunnelChainsTx(tx *gorm.DB, tunnelID int64, req map[str
 				sql.NullInt64{Int64: int64(port), Valid: true},
 				defaultString(asString(n["strategy"]), "round"),
 				i+1,
-				defaultString(asString(n["protocol"]), "tls"),
+				defaultString(asString(n["protocol"]), TunnelProtocolSecure),
 				connectIp,
 			); err != nil {
 				return err

@@ -58,7 +58,7 @@ func buildFederationMiddleChainConfig(chainName string, runtimeID int64, protoco
 	if len(targets) == 0 {
 		return nil, fmt.Errorf("targets are required for middle role")
 	}
-	protocol = defaultString(protocol, "tls")
+	protocol = defaultString(protocol, TunnelProtocolSecure)
 	nodeItems := make([]map[string]interface{}, 0, len(targets))
 	for i, target := range targets {
 		host := strings.TrimSpace(target.Host)
@@ -68,18 +68,6 @@ func buildFederationMiddleChainConfig(chainName string, runtimeID int64, protoco
 		targetProtocol := defaultString(target.Protocol, protocol)
 		connector := map[string]interface{}{
 			"type": "relay",
-		}
-		if isTCPTunnelProtocol(targetProtocol) {
-			connector["metadata"] = map[string]interface{}{
-				"nodelay":               true,
-				"mux.keepaliveInterval": "15s",
-				"mux.keepaliveTimeout":  "45s",
-			}
-		}
-		if isKCPTunnelProtocol(targetProtocol) {
-			connector["metadata"] = map[string]interface{}{
-				"connectTimeout": "30s",
-			}
 		}
 		nodeItems = append(nodeItems, map[string]interface{}{
 			"name":      fmt.Sprintf("node_%d", i+1),
@@ -138,18 +126,6 @@ func buildFederationServiceConfig(serviceName, addr, protocol, role, chainName s
 			"type": "relay",
 		},
 		"listener": buildTunnelListenerConfig(protocol, "", ""),
-	}
-	if isTCPTunnelProtocol(protocol) {
-		service["handler"].(map[string]interface{})["metadata"] = map[string]interface{}{
-			"nodelay":               true,
-			"mux.keepaliveInterval": "15s",
-			"mux.keepaliveTimeout":  "45s",
-		}
-	}
-	if isKCPTunnelProtocol(protocol) {
-		service["handler"].(map[string]interface{})["metadata"] = map[string]interface{}{
-			"connectTimeout": "30s",
-		}
 	}
 	if role == "middle" {
 		service["handler"].(map[string]interface{})["chain"] = chainName

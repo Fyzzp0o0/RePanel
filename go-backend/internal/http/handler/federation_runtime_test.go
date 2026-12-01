@@ -23,7 +23,7 @@ func TestPickPeerSharePortUsesRuntimeReservations(t *testing.T) {
 	h := &Handler{repo: r}
 	now := time.Now().UnixMilli()
 
-	if err := r.DB().Exec(`INSERT INTO chain_tunnel(tunnel_id, chain_type, node_id, port, strategy, inx, protocol) VALUES(?, ?, ?, ?, ?, ?, ?)`, 1, 2, 1, 3000, "round", 1, "tls").Error; err != nil {
+	if err := r.DB().Exec(`INSERT INTO chain_tunnel(tunnel_id, chain_type, node_id, port, strategy, inx, protocol) VALUES(?, ?, ?, ?, ?, ?, ?)`, 1, 2, 1, 3000, "round", 1, "secure").Error; err != nil {
 		t.Fatalf("insert chain_tunnel: %v", err)
 	}
 	if err := r.DB().Exec(`INSERT INTO forward_port(forward_id, node_id, port) VALUES(?, ?, ?)`, 1, 1, 3001).Error; err != nil {
@@ -32,7 +32,7 @@ func TestPickPeerSharePortUsesRuntimeReservations(t *testing.T) {
 	if err := r.DB().Exec(`
 		INSERT INTO peer_share_runtime(share_id, node_id, reservation_id, resource_key, binding_id, role, chain_name, service_name, protocol, strategy, port, target, applied, status, created_time, updated_time)
 		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, 77, 1, "res-1", "rk-1", "b-1", "exit", "", "fed_svc_1", "tls", "round", 3002, "", 1, 1, now, now).Error; err != nil {
+	`, 77, 1, "res-1", "rk-1", "b-1", "exit", "", "fed_svc_1", "secure", "round", 3002, "", 1, 1, now, now).Error; err != nil {
 		t.Fatalf("insert peer_share_runtime: %v", err)
 	}
 
@@ -84,14 +84,15 @@ func TestApplyTunnelRuntimeSkipsRemoteChainAndOutNodes(t *testing.T) {
 	state := &tunnelCreateState{
 		TunnelID: 1,
 		Type:     2,
+		Secret:   "test-secret",
 		InNodes:  []tunnelRuntimeNode{},
 		ChainHops: [][]tunnelRuntimeNode{
 			{
-				{NodeID: 12, ChainType: 2, Inx: 1, Port: 41000, Protocol: "tls", Strategy: "round"},
+				{NodeID: 12, ChainType: 2, Inx: 1, Port: 41000, Protocol: "secure", Strategy: "round"},
 			},
 		},
 		OutNodes: []tunnelRuntimeNode{
-			{NodeID: 13, ChainType: 3, Port: 42000, Protocol: "tls", Strategy: "round"},
+			{NodeID: 13, ChainType: 3, Port: 42000, Protocol: "secure", Strategy: "round"},
 		},
 		Nodes: map[int64]*nodeRecord{
 			12: {ID: 12, Name: "remote-chain", IsRemote: 1, ServerIPv4: "10.99.0.2"},
@@ -147,10 +148,10 @@ func TestPrepareTunnelCreateStateRemoteAutoPortDefersToFederation(t *testing.T) 
 	req := map[string]interface{}{
 		"name": "test-tunnel",
 		"inNodeId": []interface{}{
-			map[string]interface{}{"nodeId": float64(entryID), "protocol": "tls", "strategy": "round"},
+			map[string]interface{}{"nodeId": float64(entryID), "protocol": "secure", "strategy": "round"},
 		},
 		"outNodeId": []interface{}{
-			map[string]interface{}{"nodeId": float64(remoteOutID), "protocol": "tls", "strategy": "round", "port": float64(0)},
+			map[string]interface{}{"nodeId": float64(remoteOutID), "protocol": "secure", "strategy": "round", "port": float64(0)},
 		},
 		"chainNodes": []interface{}{},
 	}
@@ -200,15 +201,15 @@ func TestPrepareTunnelCreateStateAllowsOfflineRemoteMiddleNode(t *testing.T) {
 	req := map[string]interface{}{
 		"name": "remote-middle-offline-status",
 		"inNodeId": []interface{}{
-			map[string]interface{}{"nodeId": float64(entryID), "protocol": "tls", "strategy": "round"},
+			map[string]interface{}{"nodeId": float64(entryID), "protocol": "secure", "strategy": "round"},
 		},
 		"chainNodes": []interface{}{
 			[]interface{}{
-				map[string]interface{}{"nodeId": float64(remoteMiddleID), "protocol": "tls", "strategy": "round", "port": float64(0)},
+				map[string]interface{}{"nodeId": float64(remoteMiddleID), "protocol": "secure", "strategy": "round", "port": float64(0)},
 			},
 		},
 		"outNodeId": []interface{}{
-			map[string]interface{}{"nodeId": float64(outID), "protocol": "tls", "strategy": "round", "port": float64(0)},
+			map[string]interface{}{"nodeId": float64(outID), "protocol": "secure", "strategy": "round", "port": float64(0)},
 		},
 	}
 
@@ -228,7 +229,7 @@ func TestPrepareTunnelCreateStateAllowsOfflineRemoteMiddleNode(t *testing.T) {
 }
 
 func TestBuildFederationServiceConfig_MiddleRoleWithMultipleTargets_SetsRetries(t *testing.T) {
-	service := buildFederationServiceConfig("svc-middle", ":40000", "tls", "middle", "chain-next", 3, "")
+	service := buildFederationServiceConfig("svc-middle", ":40000", "secure", "middle", "chain-next", 3, "")
 	handler := service["handler"].(map[string]interface{})
 	if handler["chain"] != "chain-next" {
 		t.Fatalf("expected chain 'chain-next', got %v", handler["chain"])
@@ -239,7 +240,7 @@ func TestBuildFederationServiceConfig_MiddleRoleWithMultipleTargets_SetsRetries(
 }
 
 func TestBuildFederationServiceConfig_MiddleRoleWithSingleTarget_NoRetries(t *testing.T) {
-	service := buildFederationServiceConfig("svc-middle", ":40000", "tls", "middle", "chain-next", 1, "")
+	service := buildFederationServiceConfig("svc-middle", ":40000", "secure", "middle", "chain-next", 1, "")
 	handler := service["handler"].(map[string]interface{})
 	if handler["chain"] != "chain-next" {
 		t.Fatalf("expected chain 'chain-next', got %v", handler["chain"])
@@ -250,7 +251,7 @@ func TestBuildFederationServiceConfig_MiddleRoleWithSingleTarget_NoRetries(t *te
 }
 
 func TestBuildFederationServiceConfig_ExitRole_NoRetriesRegardlessOfTargets(t *testing.T) {
-	service := buildFederationServiceConfig("svc-exit", ":40000", "tls", "exit", "", 3, "eth0")
+	service := buildFederationServiceConfig("svc-exit", ":40000", "secure", "exit", "", 3, "eth0")
 	handler := service["handler"].(map[string]interface{})
 	if _, hasChain := handler["chain"]; hasChain {
 		t.Fatalf("expected no chain for exit role, got %v", handler["chain"])
@@ -264,20 +265,23 @@ func TestBuildFederationServiceConfig_ExitRole_NoRetriesRegardlessOfTargets(t *t
 	}
 }
 
-func TestBuildFederationServiceConfig_TLSTunnelProtocol_SetsNodelay(t *testing.T) {
-	service := buildFederationServiceConfig("svc-tls", ":40000", "tls", "middle", "chain-next", 2, "")
-	handler := service["handler"].(map[string]interface{})
-	meta := handler["metadata"].(map[string]interface{})
-	if meta["nodelay"] != true {
-		t.Fatalf("expected nodelay=true for TLS protocol, got %v", meta["nodelay"])
+func TestBuildFederationServiceConfig_SecureProtocol_SetsListenerMetadata(t *testing.T) {
+	service := buildFederationServiceConfig("svc-secure", ":40000", "secure", "middle", "chain-next", 2, "")
+	listener := service["listener"].(map[string]interface{})
+	meta := listener["metadata"].(map[string]interface{})
+	if _, ok := meta[tunnelMetadataSecretKey]; !ok {
+		t.Fatalf("expected secure listener metadata, got %v", meta)
+	}
+	if _, ok := meta[tunnelMetadataRuleIDKey]; !ok {
+		t.Fatalf("expected secure ruleId metadata, got %v", meta)
 	}
 }
 
-func TestBuildFederationServiceConfig_NonTLSProtocol_NoNodelay(t *testing.T) {
-	service := buildFederationServiceConfig("svc-tcp", ":40000", "tcp", "middle", "chain-next", 2, "")
-	handler := service["handler"].(map[string]interface{})
-	if _, hasMeta := handler["metadata"]; hasMeta {
-		t.Fatalf("expected no metadata for non-TLS protocol, got %v", handler["metadata"])
+func TestBuildFederationServiceConfig_NonSecureProtocol_NoListenerMetadata(t *testing.T) {
+	service := buildFederationServiceConfig("svc-plain", ":40000", "udp", "middle", "chain-next", 2, "")
+	listener := service["listener"].(map[string]interface{})
+	if _, hasMeta := listener["metadata"]; hasMeta {
+		t.Fatalf("expected no metadata for non-secure protocol, got %v", listener["metadata"])
 	}
 }
 
@@ -294,9 +298,9 @@ func TestFederationRuntimeChainNameDerivesFromBindingID(t *testing.T) {
 }
 
 func TestBuildFederationMiddleChainConfigUsesExistingChainNameAndBestStrategy(t *testing.T) {
-	chainData, err := buildFederationMiddleChainConfig("fed_chain_12", 12, "tls", tunnelStrategyBest, []federationRuntimeTarget{
-		{Host: "10.0.0.31", Port: 30031, Protocol: "tls"},
-		{Host: "10.0.0.30", Port: 30030, Protocol: "tls"},
+	chainData, err := buildFederationMiddleChainConfig("fed_chain_12", 12, "secure", tunnelStrategyBest, []federationRuntimeTarget{
+		{Host: "10.0.0.31", Port: 30031, Protocol: "secure"},
+		{Host: "10.0.0.30", Port: 30030, Protocol: "secure"},
 	}, "")
 	if err != nil {
 		t.Fatalf("build chain: %v", err)
@@ -365,7 +369,7 @@ func TestFederationRuntimeReservePortRejectsWhenShareFlowExceeded(t *testing.T) 
 
 	body, err := json.Marshal(map[string]interface{}{
 		"resourceKey":   "tunnel:1:node:1:type:3:hop:0",
-		"protocol":      "tls",
+		"protocol":      "secure",
 		"requestedPort": 0,
 	})
 	if err != nil {

@@ -212,11 +212,11 @@ func (h *Handler) applyRemoteBestExitChainOrder(tunnelID, ownerNodeID int64, own
 		applyTargets = append(applyTargets, client.RuntimeTarget{
 			Host:     host,
 			Port:     target.Port,
-			Protocol: defaultString(target.Protocol, "tls"),
+			Protocol: defaultString(target.Protocol, TunnelProtocolSecure),
 		})
 	}
 
-	ownerRuntimeNode := tunnelRuntimeNode{NodeID: ownerNodeID, Protocol: "tls", Strategy: "round", ChainType: 2}
+	ownerRuntimeNode := tunnelRuntimeNode{NodeID: ownerNodeID, Protocol: TunnelProtocolSecure, Strategy: "round", ChainType: 2}
 	if chainRows, listErr := h.repo.ListChainNodesForTunnel(tunnelID); listErr == nil {
 		for _, row := range chainRows {
 			if row.NodeID == ownerNodeID && row.ChainType == 2 {
@@ -237,7 +237,7 @@ func (h *Handler) applyRemoteBestExitChainOrder(tunnelID, ownerNodeID int64, own
 	_, err = client.NewFederationClient().ApplyRole(remoteURL, remoteToken, h.federationLocalDomain(), client.RuntimeApplyRoleRequest{
 		ResourceKey: strings.TrimSpace(binding.ResourceKey),
 		Role:        "middle",
-		Protocol:    defaultString(ownerRuntimeNode.Protocol, "tls"),
+		Protocol:    defaultString(ownerRuntimeNode.Protocol, TunnelProtocolSecure),
 		Strategy:    runtimeStrategyForTargets(ownerRuntimeNode, targets),
 		Targets:     applyTargets,
 	})
@@ -313,7 +313,7 @@ func (h *Handler) rollbackTunnelRuntime(chainNodeIDs, serviceNodeIDs []int64, tu
 		return
 	}
 	if protocol == "" {
-		protocol = "tls"
+		protocol = TunnelProtocolSecure
 	}
 	seenServices := make(map[int64]struct{})
 	serviceNames := tunnelRuntimeServiceNames(tunnelID)
@@ -384,7 +384,7 @@ func buildTunnelChainConfig(tunnelID int64, fromNodeID int64, targets []tunnelRu
 		if port <= 0 {
 			return nil, errors.New("服务器端口不能为空")
 		}
-		protocol := defaultString(target.Protocol, "tls")
+		protocol := defaultString(target.Protocol, TunnelProtocolSecure)
 		connector := map[string]interface{}{
 			"type": "relay",
 		}
@@ -392,20 +392,6 @@ func buildTunnelChainConfig(tunnelID int64, fromNodeID int64, targets []tunnelRu
 		if isSecureTunnelProtocol(protocol) {
 			connectorMetadata[tunnelMetadataSecretKey] = secret
 			connectorMetadata[tunnelMetadataRuleIDKey] = tunnelRuleID(tunnelID)
-		}
-		if isTCPTunnelProtocol(protocol) {
-			connectorMetadata["nodelay"] = true
-			connectorMetadata["mux.keepaliveInterval"] = "15s"
-			connectorMetadata["mux.keepaliveTimeout"] = "45s"
-			connectorMetadata["mux.maxFrameSize"] = 32768
-			connectorMetadata["mux.maxStreamBuffer"] = 2097152
-		}
-		if isKCPTunnelProtocol(protocol) {
-			connectorMetadata["connectTimeout"] = "30s"
-			connectorMetadata["mux.keepaliveInterval"] = "15s"
-			connectorMetadata["mux.keepaliveTimeout"] = "45s"
-			connectorMetadata["mux.maxFrameSize"] = 32768
-			connectorMetadata["mux.maxStreamBuffer"] = 2097152
 		}
 		if len(connectorMetadata) > 0 {
 			connector["metadata"] = connectorMetadata
@@ -460,7 +446,7 @@ func buildTunnelChainServiceConfig(tunnelID int64, chainNode tunnelRuntimeNode, 
 	if node == nil {
 		return nil
 	}
-	protocol := defaultString(chainNode.Protocol, "tls")
+	protocol := defaultString(chainNode.Protocol, TunnelProtocolSecure)
 	handlerCfg := map[string]interface{}{
 		"type": "relay",
 	}
@@ -468,20 +454,6 @@ func buildTunnelChainServiceConfig(tunnelID int64, chainNode tunnelRuntimeNode, 
 	if isSecureTunnelProtocol(protocol) {
 		handlerMetadata[tunnelMetadataSecretKey] = secret
 		handlerMetadata[tunnelMetadataRuleIDKey] = tunnelRuleID(tunnelID)
-	}
-	if isTCPTunnelProtocol(protocol) {
-		handlerMetadata["nodelay"] = true
-		handlerMetadata["mux.keepaliveInterval"] = "15s"
-		handlerMetadata["mux.keepaliveTimeout"] = "45s"
-		handlerMetadata["mux.maxFrameSize"] = 32768
-		handlerMetadata["mux.maxStreamBuffer"] = 2097152
-	}
-	if isKCPTunnelProtocol(protocol) {
-		handlerMetadata["connectTimeout"] = "30s"
-		handlerMetadata["mux.keepaliveInterval"] = "15s"
-		handlerMetadata["mux.keepaliveTimeout"] = "45s"
-		handlerMetadata["mux.maxFrameSize"] = 32768
-		handlerMetadata["mux.maxStreamBuffer"] = 2097152
 	}
 	if len(handlerMetadata) > 0 {
 		handlerCfg["metadata"] = handlerMetadata
@@ -576,19 +548,6 @@ func nodeDisplayName(node *nodeRecord) string {
 	return fmt.Sprintf("node_%d", node.ID)
 }
 
-func isTCPTunnelProtocol(protocol string) bool {
-	p := strings.ToLower(strings.TrimSpace(defaultString(protocol, "tls")))
-	return p == "tls" || p == "mtls" || p == "mtcp"
-}
-
-func isKCPTunnelProtocol(protocol string) bool {
-	return strings.EqualFold(strings.TrimSpace(protocol), "kcp")
-}
-
-func isTLSTunnelProtocol(protocol string) bool {
-	return strings.EqualFold(strings.TrimSpace(defaultString(protocol, "tls")), "tls")
-}
-
 func buildTunnelDialerConfig(protocol, secret, ruleID string) map[string]interface{} {
 	dialer := map[string]interface{}{
 		"type": protocol,
@@ -597,23 +556,6 @@ func buildTunnelDialerConfig(protocol, secret, ruleID string) map[string]interfa
 		dialer["metadata"] = map[string]interface{}{
 			tunnelMetadataSecretKey: secret,
 			tunnelMetadataRuleIDKey: ruleID,
-		}
-	}
-	if isKCPTunnelProtocol(protocol) {
-		dialer["metadata"] = map[string]interface{}{
-			"kcp.keepalive":   10,
-			"kcp.tcp":         false,
-			"kcp.mode":        "fast3",
-			"kcp.sndwnd":      4096,
-			"kcp.rcvwnd":      4096,
-			"kcp.mtu":         1350,
-			"kcp.sockbuf":     4194304,
-			"kcp.smuxbuf":     4194304,
-			"kcp.streambuf":   2097152,
-			"kcp.datashard":   10,
-			"kcp.parityshard": 3,
-			"kcp.nocomp":      true,
-			"kcp.nc":          1,
 		}
 	}
 	return dialer
@@ -627,23 +569,6 @@ func buildTunnelListenerConfig(protocol, secret, ruleID string) map[string]inter
 		listener["metadata"] = map[string]interface{}{
 			tunnelMetadataSecretKey: secret,
 			tunnelMetadataRuleIDKey: ruleID,
-		}
-	}
-	if isKCPTunnelProtocol(protocol) {
-		listener["metadata"] = map[string]interface{}{
-			"kcp.keepalive":   10,
-			"kcp.tcp":         false,
-			"kcp.mode":        "fast3",
-			"kcp.sndwnd":      4096,
-			"kcp.rcvwnd":      4096,
-			"kcp.mtu":         1350,
-			"kcp.sockbuf":     4194304,
-			"kcp.smuxbuf":     4194304,
-			"kcp.streambuf":   2097152,
-			"kcp.datashard":   10,
-			"kcp.parityshard": 3,
-			"kcp.nocomp":      true,
-			"kcp.nc":          1,
 		}
 	}
 	return listener

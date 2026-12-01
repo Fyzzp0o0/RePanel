@@ -193,10 +193,19 @@ func (s *Server) SetUserAuthStateLookup(fn func(userID int64) (*auth.UserAuthSta
 	s.mu.Unlock()
 }
 
+// nodeSecretHeader is the WebSocket handshake header carrying the node
+// secret (preferred). The query parameter form is kept for agents older
+// than 1.1.0.
+const nodeSecretHeader = "X-Flyx-Secret"
+
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	typeVal := query.Get("type")
-	secret := query.Get("secret")
+	secret := strings.TrimSpace(r.Header.Get(nodeSecretHeader))
+	if secret == "" {
+		// 兼容旧版 Agent(1.0.0 及更早):secret 在查询参数中。
+		secret = query.Get("secret")
+	}
 
 	if typeVal == "1" {
 		node, err := s.repo.GetNodeBySecret(secret)

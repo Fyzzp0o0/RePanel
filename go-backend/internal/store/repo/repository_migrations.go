@@ -602,3 +602,37 @@ func quoteSQLIdentifier(ident string) string {
 func quoteSQLLiteral(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "''") + "'"
 }
+
+// migrateTunnelProtocolsSecureOnly rewrites legacy tunnel link protocols to
+// the Secure/SecureX-only product policy: tunnel.protocol is derived from
+// its exit hop (chain_type = 3), and entry-hop rows (chain_type = 1) are
+// set to "secure" for display consistency.
+func migrateTunnelProtocolsSecureOnly(db *gorm.DB) error {
+	if db == nil {
+		return errors.New("db unavailable")
+	}
+
+	// Derive per-tunnel protocol from the exit hop when present, default
+	// to secure when the legacy value is outside the allowed set.
+	if err := db.Exec(`
+		UPDATE tunnel SET protocol = COALESCE(
+			(SELECT ct.protocol FROM chain_tunnel ct
+			 WHERE ct.tunnel_id = tunnel.id AND ct.chain_type = 3
+			 ORDER BY ct.inx ASC LIMIT 1),
+			'secure'
+		)
+		WHERE protocol NOT IN ('secure', 'securex')
+	`).Error; err != nil {
+		return err
+	}
+
+	// Entry-hop rows carried the old default "tls"; align to secure.
+	if err := db.Exec(`
+		UPDATE chain_tunnel SET protocol = 'secure'
+		WHERE chain_type = 1 AND protocol NOT IN ('secure', 'securex')
+	`).Error; err != nil {
+		return err
+	}
+
+	return nil
+}

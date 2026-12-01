@@ -7,12 +7,13 @@ import (
 )
 
 func TestValidateTunnelProtocol(t *testing.T) {
-	for _, p := range []string{"tls", "mtls", "mtcp", "ws", "wss", "mws", "mwss", "kcp", "tcp", "udp", "secure", "securex", "SECURE", " SecureX "} {
+	// 产品策略:链路协议只保留 Secure/SecureX,其余历史协议一律拒绝。
+	for _, p := range []string{"secure", "securex", "SECURE", " SecureX "} {
 		if err := validateTunnelProtocol(p); err != nil {
 			t.Fatalf("validateTunnelProtocol(%q) = %v, want nil", p, err)
 		}
 	}
-	for _, p := range []string{"socks5", "quic", "invalid"} {
+	for _, p := range []string{"tls", "mtls", "mtcp", "ws", "wss", "mws", "mwss", "kcp", "tcp", "udp", "socks5", "quic", "invalid"} {
 		if err := validateTunnelProtocol(p); err == nil {
 			t.Fatalf("validateTunnelProtocol(%q) = nil, want error", p)
 		}
@@ -23,8 +24,8 @@ func TestValidateTunnelProtocol(t *testing.T) {
 }
 
 func TestNormalizeTunnelProtocol(t *testing.T) {
-	if got := normalizeTunnelProtocol(""); got != "tls" {
-		t.Fatalf("normalizeTunnelProtocol(\"\") = %q, want tls", got)
+	if got := normalizeTunnelProtocol(""); got != TunnelProtocolSecure {
+		t.Fatalf("normalizeTunnelProtocol(\"\") = %q, want secure", got)
 	}
 	if got := normalizeTunnelProtocol(" SECUREX "); got != "securex" {
 		t.Fatalf("normalizeTunnelProtocol(\" SECUREX \") = %q, want securex", got)

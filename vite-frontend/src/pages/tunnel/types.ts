@@ -3,7 +3,7 @@ import type { BatchOperationFailure } from "@/api/types";
 /** Shapes used by the tunnel page. */
 export interface ChainTunnel {
   nodeId: number;
-  protocol?: string; // 'tls' | 'wss' | 'tcp' | 'mtls' | 'mwss' | 'mtcp' | 'kcp' | 'secure' | 'securex' - 转发链协议
+  protocol?: string; // 'secure' | 'securex' - 转发链协议(其他历史协议已剥离)
   strategy?: string; // 'fifo' | 'round' | 'rand' | 'best' - 仅转发链/多出口需要
   chainType?: number; // 1: 入口, 2: 转发链, 3: 出口
   inx?: number; // 转发链序号

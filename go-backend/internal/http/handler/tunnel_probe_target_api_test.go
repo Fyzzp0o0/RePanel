@@ -20,7 +20,7 @@ func TestTunnelCreatePersistsProbeTargetAndListReturnsConfiguredValue(t *testing
 		"flow":1,
 		"trafficRatio":1,
 		"status":1,
-		"inNodeId":[{"nodeId":10,"protocol":"tls"}],
+		"inNodeId":[{"nodeId":10,"protocol":"secure"}],
 		"probeTargetHost":"speed.example.com",
 		"probeTargetPort":8443
 	}`))
@@ -55,7 +55,7 @@ func TestTunnelUpdatePersistsDefaultProbeTargetAsEmpty(t *testing.T) {
 		"flow":1,
 		"trafficRatio":1,
 		"status":1,
-		"inNodeId":[{"nodeId":10,"protocol":"tls"}],
+		"inNodeId":[{"nodeId":10,"protocol":"secure"}],
 		"probeTargetHost":"",
 		"probeTargetPort":0
 	}`))
@@ -84,7 +84,7 @@ func TestTunnelUpdateWithoutProbeTargetFieldsPreservesExistingTarget(t *testing.
 		"flow":1,
 		"trafficRatio":1,
 		"status":1,
-		"inNodeId":[{"nodeId":10,"protocol":"tls"}]
+		"inNodeId":[{"nodeId":10,"protocol":"secure"}]
 	}`))
 
 	res := httptest.NewRecorder()
@@ -122,7 +122,7 @@ func TestTunnelUpdateRejectsInvalidProbeTargetWithoutClearingExistingTarget(t *t
 				"flow":1,
 				"trafficRatio":1,
 				"status":1,
-				"inNodeId":[{"nodeId":10,"protocol":"tls"}]
+				"inNodeId":[{"nodeId":10,"protocol":"secure"}]
 			` + tt.probeFields + `}`))
 
 			res := httptest.NewRecorder()
@@ -156,7 +156,7 @@ func TestTunnelCreateRejectsInvalidProbeTarget(t *testing.T) {
 		"flow":1,
 		"trafficRatio":1,
 		"status":1,
-		"inNodeId":[{"nodeId":10,"protocol":"tls"}],
+		"inNodeId":[{"nodeId":10,"protocol":"secure"}],
 		"probeTargetHost":"https://example.com",
 		"probeTargetPort":443
 	}`))
@@ -184,7 +184,7 @@ func TestTunnelUpdateInvalidProbeTargetDoesNotCleanFederationBindings(t *testing
 		"flow":1,
 		"trafficRatio":1,
 		"status":1,
-		"inNodeId":[{"nodeId":10,"protocol":"tls"}],
+		"inNodeId":[{"nodeId":10,"protocol":"secure"}],
 		"probeTargetHost":"https://example.com",
 		"probeTargetPort":443
 	}`))

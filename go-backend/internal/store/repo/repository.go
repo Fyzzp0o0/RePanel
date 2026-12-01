@@ -155,6 +155,11 @@ func OpenPostgres(dsn string) (*Repository, error) {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("prepare postgres legacy schema: %w", err)
 	}
+	// 数据迁移:链路协议只保留 Secure/SecureX(见
+	// migrateTunnelProtocolsSecureOnly)。失败仅记录,不阻塞启动。
+	if err := migrateTunnelProtocolsSecureOnly(db); err != nil {
+		log.Printf("migrate tunnel protocols secure-only: %v", err)
+	}
 
 	if err := autoMigrateAll(db); err != nil {
 		_ = sqlDB.Close()

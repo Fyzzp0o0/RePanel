@@ -23,27 +23,19 @@ const (
 
 // supportedTunnelProtocols is the set of tunnel protocols the agent can
 // render. "secure"/"securex" are the bare-metal Secure/SecureX protocols.
+// 产品策略:链路协议只保留 Secure/SecureX(PFG 完全体),其余历史协议
+// (TLS/WSS/TCP/MTLS/MWSS/MTCP/KCP)已全部剥离。
 var supportedTunnelProtocols = map[string]bool{
-	"tcp":                 true,
-	"udp":                 true,
-	"tls":                 true,
-	"mtls":                true,
-	"mtcp":                true,
-	"ws":                  true,
-	"wss":                 true,
-	"mws":                 true,
-	"mwss":                true,
-	"kcp":                 true,
 	TunnelProtocolSecure:  true,
 	TunnelProtocolSecureX: true,
 }
 
 // normalizeTunnelProtocol lowercases and trims a protocol name, falling
-// back to "tls" when empty (matching the historical default).
+// back to "secure" when empty.
 func normalizeTunnelProtocol(protocol string) string {
 	p := strings.ToLower(strings.TrimSpace(protocol))
 	if p == "" {
-		return "tls"
+		return TunnelProtocolSecure
 	}
 	return p
 }
