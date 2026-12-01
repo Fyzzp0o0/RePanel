@@ -1,4 +1,4 @@
-name: Build Release Assets
+name: Build Panel Release
 
 env:
   VERSION: "2.0.7-beta"  # 分支推送时使用的默认版本
@@ -22,7 +22,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       should_build: ${{ steps.version.outputs.should_build }}
-      should_build_gost: ${{ steps.version.outputs.should_build_gost }}
       is_tag: ${{ steps.version.outputs.is_tag }}
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +42,6 @@ jobs:
             echo "version=$VERSION" >> $GITHUB_OUTPUT
             echo "is_tag=true" >> $GITHUB_OUTPUT
             echo "should_build=true" >> $GITHUB_OUTPUT
-            echo "should_build_gost=true" >> $GITHUB_OUTPUT
           else
             # 分支触发：使用 env.VERSION，检查是否需要构建
             VERSION="${{ env.VERSION }}"
@@ -55,101 +53,11 @@ jobs:
             if git rev-parse "$VERSION" >/dev/null 2>&1; then
               echo "Tag $VERSION already exists"
               echo "should_build=false" >> $GITHUB_OUTPUT
-
-              # 检查 go-gost 目录是否有变化
-              TAG_COMMIT=$(git rev-list -n 1 "$VERSION")
-              if git diff --quiet --ignore-all-space --ignore-blank-lines $TAG_COMMIT HEAD -- go-gost/ 2>/dev/null; then
-                echo "✅ GOST files unchanged since tag"
-                echo "should_build_gost=false" >> $GITHUB_OUTPUT
-              else
-                echo "🔄 Detected changes in go-gost directory"
-                git diff --stat $TAG_COMMIT HEAD -- go-gost/ || true
-                echo "should_build_gost=true" >> $GITHUB_OUTPUT
-              fi
             else
               echo "Tag $VERSION does not exist, will build all components"
               echo "should_build=true" >> $GITHUB_OUTPUT
-              echo "should_build_gost=true" >> $GITHUB_OUTPUT
             fi
           fi
-
-  build-gost:
-    name: Build & Compress GOST Binary
-    needs: check-version
-    if: needs.check-version.outputs.should_build_gost == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version: '1.25'
-
-      - name: Cache Go modules
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: ${{ runner.os }}-go-gost-${{ hashFiles('go-gost/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-gost-
-
-      - name: Install UPX
-        run: |
-          wget -q https://github.com/upx/upx/releases/download/v4.2.1/upx-4.2.1-amd64_linux.tar.xz
-          tar -xf upx-4.2.1-amd64_linux.tar.xz
-          sudo mv upx-4.2.1-amd64_linux/upx /usr/local/bin/
-          rm -rf upx-4.2.1-amd64_linux*
-
-      - name: Build GOST binary (AMD64)
-        working-directory: ./go-gost
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=${{ needs.check-version.outputs.version }}" -o gost-amd64
-
-      - name: Build GOST binary (ARM64)
-        working-directory: ./go-gost
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X main.version=${{ needs.check-version.outputs.version }}" -o gost-arm64
-
-      - name: Compress with UPX
-        working-directory: ./go-gost
-        run: |
-          upx --best --lzma gost-amd64
-          upx --best --lzma gost-arm64
-
-      - name: Generate SHA256 checksums
-        working-directory: ./go-gost
-        run: |
-          sha256sum gost-amd64 > gost-amd64.sha256
-          sha256sum gost-arm64 > gost-arm64.sha256
-
-      - name: Upload GOST AMD64 artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: gost-binary-amd64
-          path: ./go-gost/gost-amd64
-          retention-days: 1
-
-      - name: Upload GOST ARM64 artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: gost-binary-arm64
-          path: ./go-gost/gost-arm64
-          retention-days: 1
-
-      - name: Upload GOST AMD64 checksum artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: gost-checksum-amd64
-          path: ./go-gost/gost-amd64.sha256
-          retention-days: 1
-
-      - name: Upload GOST ARM64 checksum artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: gost-checksum-arm64
-          path: ./go-gost/gost-arm64.sha256
-          retention-days: 1
 
   build-panel-binaries:
     name: Build Panel Backend Binaries (with status theme)
@@ -257,7 +165,7 @@ jobs:
 
   create-release:
     name: Create Release (Tag Only)
-    needs: [check-version, build-gost, build-panel-binaries, build-frontend-dist]
+    needs: [check-version, build-panel-binaries, build-frontend-dist]
     if: needs.check-version.outputs.is_tag == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -268,20 +176,6 @@ jobs:
           # Tags and history for the release notes (commits since the
           # previous release when the changelog has no entry).
           fetch-depth: 0
-
-      - name: Download GOST binaries
-        uses: actions/download-artifact@v7
-        with:
-          pattern: gost-binary-*
-          path: ./artifacts
-          merge-multiple: true
-
-      - name: Download GOST checksums
-        uses: actions/download-artifact@v7
-        with:
-          pattern: gost-checksum-*
-          path: ./artifacts
-          merge-multiple: true
 
       - name: Download panel binaries
         uses: actions/download-artifact@v7
@@ -301,19 +195,16 @@ jobs:
           REPO="${{ github.repository }}"
 
           # 复制并修改安装脚本
-          cp install.sh ./artifacts/install.sh
           cp panel_install.sh ./artifacts/panel_install.sh
 
           # 替换仓库地址和版本号
           # Point the installers at this repository's releases, whatever
           # upstream name the checked-in scripts carry.
-          sed -i -E "s|^REPO=\"[^\"]*\"|REPO=\"${REPO}\"|" ./artifacts/install.sh ./artifacts/panel_install.sh
-          grep -q "^REPO=\"${REPO}\"" ./artifacts/install.sh && grep -q "^REPO=\"${REPO}\"" ./artifacts/panel_install.sh
-          sed -i "s|2.0.7-beta|${VERSION}|g" ./artifacts/install.sh
+          sed -i -E "s|^REPO=\"[^\"]*\"|REPO=\"${REPO}\"|" ./artifacts/panel_install.sh
+          grep -q "^REPO=\"${REPO}\"" ./artifacts/panel_install.sh
           sed -i "s|2.0.7-beta|${VERSION}|g" ./artifacts/panel_install.sh
 
           # 注入固定版本号，使从 Release 页下载的脚本只安装该版本
-          sed -i "s|^PINNED_VERSION=\"\"|PINNED_VERSION=\"${VERSION}\"|" ./artifacts/install.sh
           sed -i "s|^PINNED_VERSION=\"\"|PINNED_VERSION=\"${VERSION}\"|" ./artifacts/panel_install.sh
 
       - name: Create Release
