@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -240,6 +241,49 @@ func resolveLatestReleaseByChannel(channel string) (string, error) {
 	return "", fmt.Errorf("未找到%s版本号", releaseChannelLabel(normalizedChannel))
 }
 
+// agentReleaseTagPattern matches the Agent version line release tags,
+// e.g. agent-v1.0.0. The display version is the numeric part.
+var agentReleaseTagPattern = regexp.MustCompile(`^agent-v([0-9]+(?:\.[0-9]+)*)$`)
+
+// agentVersionFromTag returns the display version ("1.0.0") for an Agent
+// release tag ("agent-v1.0.0").
+func agentVersionFromTag(tag string) (string, bool) {
+	m := agentReleaseTagPattern.FindStringSubmatch(strings.TrimSpace(tag))
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
+}
+
+// resolveLatestAgentRelease returns the newest Agent release's tag and
+// display version from the releases list.
+func resolveLatestAgentRelease() (tag, version string, err error) {
+	releases, err := fetchGitHubReleases()
+	if err != nil {
+		if normalizedErr := (*string)(nil); normalizedErr != nil {
+			_ = normalizedErr
+		}
+		return "", "", err
+	}
+	bestTag, bestVersion := "", ""
+	for _, r := range releases {
+		if r.Draft {
+			continue
+		}
+		v, ok := agentVersionFromTag(r.TagName)
+		if !ok {
+			continue
+		}
+		if bestVersion == "" || compareReleaseVersions(bestVersion, v) < 0 {
+			bestTag, bestVersion = r.TagName, v
+		}
+	}
+	if bestTag == "" {
+		return "", "", errors.New("未找到Agent版本")
+	}
+	return bestTag, bestVersion, nil
+}
+
 func (h *Handler) nodeUpgrade(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		response.WriteJSON(w, response.ErrDefault("请求失败"))
@@ -260,19 +304,26 @@ func (h *Handler) nodeUpgrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	channel := normalizeReleaseChannel(req.Channel)
 	version := strings.TrimSpace(req.Version)
+	// 下载用 release tag(agent-vX.Y.Z),展示与回传用显示版本(X.Y.Z)
+	releaseTag := version
 	if version == "" {
 		var err error
-		version, err = resolveLatestReleaseByChannel(channel)
+		releaseTag, version, err = resolveLatestAgentRelease()
 		if err != nil {
-			response.WriteJSON(w, response.Err(-2, fmt.Sprintf("获取最新%s失败: %v", releaseChannelLabel(channel), err)))
+			response.WriteJSON(w, response.Err(-2, fmt.Sprintf("获取最新Agent版本失败: %v", err)))
 			return
 		}
+	} else if v, ok := agentVersionFromTag(version); ok {
+		// 用户填了完整 tag 形式 agent-vX.Y.Z
+		version = v
+	} else if !strings.HasPrefix(releaseTag, "agent-v") {
+		// 用户填了显示版本 X.Y.Z,组装 tag
+		releaseTag = "agent-v" + releaseTag
 	}
 
-	downloadURL := h.buildGithubDownloadURL(version, "gost-{ARCH}")
-	checksumURL := h.buildGithubDownloadURL(version, "gost-{ARCH}.sha256")
+	downloadURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}")
+	checksumURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}.sha256")
 
 	result, err := h.wsServer.SendCommand(req.ID, "UpgradeAgent", map[string]interface{}{
 		"downloadUrl": downloadURL,
@@ -318,19 +369,26 @@ func (h *Handler) nodeBatchUpgrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	channel := normalizeReleaseChannel(req.Channel)
 	version := strings.TrimSpace(req.Version)
+	// 下载用 release tag(agent-vX.Y.Z),展示与回传用显示版本(X.Y.Z)
+	releaseTag := version
 	if version == "" {
 		var err error
-		version, err = resolveLatestReleaseByChannel(channel)
+		releaseTag, version, err = resolveLatestAgentRelease()
 		if err != nil {
-			response.WriteJSON(w, response.Err(-2, fmt.Sprintf("获取最新%s失败: %v", releaseChannelLabel(channel), err)))
+			response.WriteJSON(w, response.Err(-2, fmt.Sprintf("获取最新Agent版本失败: %v", err)))
 			return
 		}
+	} else if v, ok := agentVersionFromTag(version); ok {
+		// 用户填了完整 tag 形式 agent-vX.Y.Z
+		version = v
+	} else if !strings.HasPrefix(releaseTag, "agent-v") {
+		// 用户填了显示版本 X.Y.Z,组装 tag
+		releaseTag = "agent-v" + releaseTag
 	}
 
-	downloadURL := h.buildGithubDownloadURL(version, "gost-{ARCH}")
-	checksumURL := h.buildGithubDownloadURL(version, "gost-{ARCH}.sha256")
+	downloadURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}")
+	checksumURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}.sha256")
 
 	type upgradeResult struct {
 		ID      int64  `json:"id"`

@@ -427,7 +427,7 @@ func TestDownloadReleaseAssetUsesGithubProxyWhenEnabled(t *testing.T) {
 		t.Fatalf("downloadReleaseAsset() data = %q", string(data))
 	}
 
-	wantURL := "https://proxy.example.com/https://example.invalid/Fyzzp0o0/FLYX/releases/download/2.2.0/paneld-linux-amd64"
+	wantURL := "https://proxy.example.com/https://example.invalid/Fyzzp0o0/RePanel/releases/download/2.2.0/paneld-linux-amd64"
 	if gotURL != wantURL {
 		t.Fatalf("download URL = %q, want %q", gotURL, wantURL)
 	}
