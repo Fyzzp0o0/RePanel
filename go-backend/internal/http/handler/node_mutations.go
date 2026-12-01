@@ -423,10 +423,10 @@ func (h *Handler) nodeInstall(w http.ResponseWriter, r *http.Request) {
 	var cmd string
 	if enabled {
 		cmd = fmt.Sprintf("curl -L %s/https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=true PROXY_URL=%s VERSION=%s ./install.sh -a %s -t %s",
-			proxyURL, githubRepo, agentTag, proxyURL, agentVersion, address, bootstrapToken)
+			proxyURL, githubAgentRepo, agentTag, proxyURL, agentVersion, address, bootstrapToken)
 	} else {
 		cmd = fmt.Sprintf("curl -L https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=false VERSION=%s ./install.sh -a %s -t %s",
-			githubRepo, agentTag, agentVersion, address, bootstrapToken)
+			githubAgentRepo, agentTag, agentVersion, address, bootstrapToken)
 	}
 	// The script installs the agent as a systemd service (OpenRC on Alpine),
 	// whatever the requested mode was: bare-metal deployment is the only way.

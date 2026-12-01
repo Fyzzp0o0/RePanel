@@ -21,10 +21,16 @@ type failedForward struct {
 	err     error
 }
 
-// githubRepo is where releases (node installer, agent binaries, panel
-// compose files) are fetched from. Release builds set it to the repository
-// that built them via -ldflags "-X go-backend/internal/http/handler.githubRepo=owner/repo".
+// githubRepo is where the PANEL's own releases are fetched from.
+// Release builds set it to the repository that built them via
+// -ldflags "-X go-backend/internal/http/handler.githubRepo=owner/repo".
 var githubRepo = "Fyzzp0o0/RePanel"
+
+// githubAgentRepo is where AGENT-line releases (agent-v*) live. The panel
+// and agent are separate products and may live in separate repositories;
+// release builds inject the real value via
+// -ldflags "-X go-backend/internal/http/handler.githubAgentRepo=owner/repo".
+var githubAgentRepo = "Fyzzp0o0/RePanel"
 
 const (
 	githubAPIBase  = "https://api.github.com"
@@ -110,8 +116,17 @@ func (h *Handler) getGithubProxyConfig() (enabled bool, proxyURL string) {
 }
 
 func (h *Handler) buildGithubDownloadURL(version, filename string) string {
+	return h.buildDownloadURLFor(githubRepo, version, filename)
+}
+
+// buildAgentDownloadURL points at the agent-line repository's releases.
+func (h *Handler) buildAgentDownloadURL(version, filename string) string {
+	return h.buildDownloadURLFor(githubAgentRepo, version, filename)
+}
+
+func (h *Handler) buildDownloadURLFor(repo, version, filename string) string {
 	enabled, proxyURL := h.getGithubProxyConfig()
-	base := fmt.Sprintf("%s/%s/releases/download/%s/%s", githubHTMLBase, githubRepo, version, filename)
+	base := fmt.Sprintf("%s/%s/releases/download/%s/%s", githubHTMLBase, repo, version, filename)
 
 	if enabled {
 		return fmt.Sprintf("%s/%s", proxyURL, base)
@@ -137,7 +152,16 @@ var (
 
 // fetchGitHubReleases returns the repository's 50 newest releases.
 func fetchGitHubReleases() ([]githubRelease, error) {
-	return cachedGitHubReleases(requestGitHubReleases)
+	return fetchGitHubReleasesFrom(githubRepo)
+}
+
+// fetchGitHubReleasesFrom fetches the releases of a specific repository.
+func fetchGitHubReleasesFrom(repo string) ([]githubRelease, error) {
+	if strings.TrimSpace(repo) == "" {
+		repo = githubRepo
+	}
+	request := func() ([]githubRelease, error) { return requestGitHubReleasesFrom(repo) }
+	return cachedGitHubReleases(request)
 }
 
 // cachedGitHubReleases serves the shared release cache, refreshing it with
@@ -161,7 +185,11 @@ func cachedGitHubReleases(request func() ([]githubRelease, error)) ([]githubRele
 }
 
 func requestGitHubReleases() ([]githubRelease, error) {
-	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/repos/%s/releases?per_page=50", releaseAPIBase, githubRepo), nil)
+	return requestGitHubReleasesFrom(githubRepo)
+}
+
+func requestGitHubReleasesFrom(repo string) ([]githubRelease, error) {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/repos/%s/releases?per_page=50", releaseAPIBase, repo), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +286,7 @@ func agentVersionFromTag(tag string) (string, bool) {
 // resolveLatestAgentRelease returns the newest Agent release's tag and
 // display version from the releases list.
 func resolveLatestAgentRelease() (tag, version string, err error) {
-	releases, err := fetchGitHubReleases()
+	releases, err := fetchGitHubReleasesFrom(githubAgentRepo)
 	if err != nil {
 		if normalizedErr := (*string)(nil); normalizedErr != nil {
 			_ = normalizedErr
@@ -322,9 +350,9 @@ func (h *Handler) nodeUpgrade(w http.ResponseWriter, r *http.Request) {
 		releaseTag = "agent-v" + releaseTag
 	}
 
-	downloadURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}")
-	checksumURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}.sha256")
-	signatureURL := h.buildGithubDownloadURL(releaseTag, "gost-{ARCH}.sha256.sig")
+	downloadURL := h.buildAgentDownloadURL(releaseTag, "gost-{ARCH}")
+	checksumURL := h.buildAgentDownloadURL(releaseTag, "gost-{ARCH}.sha256")
+	signatureURL := h.buildAgentDownloadURL(releaseTag, "gost-{ARCH}.sha256.sig")
 
 	result, err := h.wsServer.SendCommand(req.ID, "UpgradeAgent", map[string]interface{}{
 		"downloadUrl":  downloadURL,
