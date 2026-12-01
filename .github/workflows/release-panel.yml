@@ -225,15 +225,7 @@ jobs:
             --notes-file release-notes.md \
             --repo ${{ github.repository }}
 
-          # 上传所有文件到 release
-          echo "📤 上传 GOST 二进制文件..."
-          gh release upload "${VERSION}" ./artifacts/gost-amd64 --clobber
-          gh release upload "${VERSION}" ./artifacts/gost-arm64 --clobber
-
-          echo "📤 上传 GOST 校验文件..."
-          gh release upload "${VERSION}" ./artifacts/gost-amd64.sha256 --clobber
-          gh release upload "${VERSION}" ./artifacts/gost-arm64.sha256 --clobber
-
+          # 上传所有文件到 release(面板线仅含面板资产)
           echo "📤 上传面板二进制与校验文件..."
           gh release upload "${VERSION}" ./artifacts/paneld-linux-amd64 --clobber
           gh release upload "${VERSION}" ./artifacts/paneld-linux-arm64 --clobber
