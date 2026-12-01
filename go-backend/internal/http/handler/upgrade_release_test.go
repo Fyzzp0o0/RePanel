@@ -22,7 +22,7 @@ func fakeGitHub(t *testing.T, limited *atomic.Bool, apiCalls *atomic.Int32) {
 				_, _ = w.Write([]byte(`{"message":"API rate limit exceeded for 1.2.3.4."}`))
 				return
 			}
-			_, _ = w.Write([]byte(`[{"tag_name":"3.4.0-beta1"},{"tag_name":"3.3.5"},{"tag_name":"3.3.4"}]`))
+			_, _ = w.Write([]byte(`[{"tag_name":"3.4.0-beta1"},{"tag_name":"3.3.5"},{"tag_name":"3.3.4"},{"tag_name":"agent-v1.0.0"}]`))
 		case strings.HasSuffix(r.URL.Path, "/releases/latest"):
 			w.Header().Set("Location", "https://github.com/"+githubRepo+"/releases/tag/3.3.6")
 			w.WriteHeader(http.StatusFound)

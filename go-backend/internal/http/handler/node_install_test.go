@@ -111,7 +111,7 @@ func TestNodeInstallCommandIsSystemdOnly(t *testing.T) {
 		t.Fatal("script install command is empty")
 	}
 	for _, want := range []string{
-		"releases/download/3.3.5/install.sh",
+		"releases/download/agent-v1.0.0/install.sh",
 		"panel.example.com:6365",
 		"-s install-node",
 	} {
