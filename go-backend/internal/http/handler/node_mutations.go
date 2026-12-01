@@ -407,10 +407,10 @@ func (h *Handler) nodeInstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	channel := normalizeReleaseChannel(req.Channel)
-	version, err := resolveLatestReleaseByChannel(channel)
+	// 节点安装下载的是 Agent 线资产(install.sh 只存在于 agent-v* release)。
+	agentTag, agentVersion, err := resolveLatestAgentRelease()
 	if err != nil {
-		response.WriteJSON(w, response.Err(-2, fmt.Sprintf("获取最新%s失败: %v", releaseChannelLabel(channel), err)))
+		response.WriteJSON(w, response.Err(-2, fmt.Sprintf("获取最新Agent版本失败: %v", err)))
 		return
 	}
 	enabled, proxyURL := h.getGithubProxyConfig()
@@ -418,10 +418,10 @@ func (h *Handler) nodeInstall(w http.ResponseWriter, r *http.Request) {
 	var cmd string
 	if enabled {
 		cmd = fmt.Sprintf("curl -L %s/https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=true PROXY_URL=%s VERSION=%s ./install.sh -a %s -s %s",
-			proxyURL, githubRepo, version, proxyURL, version, address, secret)
+			proxyURL, githubRepo, agentTag, proxyURL, agentVersion, address, secret)
 	} else {
 		cmd = fmt.Sprintf("curl -L https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=false VERSION=%s ./install.sh -a %s -s %s",
-			githubRepo, version, version, address, secret)
+			githubRepo, agentTag, agentVersion, address, secret)
 	}
 	// The script installs the agent as a systemd service (OpenRC on Alpine),
 	// whatever the requested mode was: bare-metal deployment is the only way.
