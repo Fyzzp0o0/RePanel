@@ -237,5 +237,5 @@ jobs:
           gh release upload "${VERSION}" ./artifacts/flyx-frontend.tar.gz.sha256 --clobber
 
           echo "📤 上传安装脚本..."
-          gh release upload "${VERSION}" ./artifacts/install.sh --clobber
+          gh release upload "${VERSION}" ./artifacts/panel_install.sh --clobber
           gh release upload "${VERSION}" ./artifacts/panel_install.sh --clobber
