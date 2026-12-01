@@ -149,29 +149,27 @@ Elyra-agent/
 
 ---
 
-## 四、仓库操作方案(rename 优先,兼顾 Actions 风控)
+## 四、仓库操作方案(全部新建 + 3.19.2 过渡版)
 
-1. **面板仓库**:`Fyzzp0o0/RePanel` **改名**为 `Fyzzp0o0/Elyra`。
-   - GitHub rename 自动 301 重定向旧 URL 与旧 release 下载链接;
-   - **Actions 启用状态、release、issues 随仓库保留**——比新建仓库更能
-     规避此前遭遇的 Actions 风控风险(本仓库已通过风控验证);
-   - 归档旧仓库不可取(会切断旧版部署的下载);rename 是最优解。
-2. **Agent 仓库**:新建 `Fyzzp0o0/Elyra-agent`,把 agent 线代码迁入,并把
-   **全部 agent-v* release 资产(1.0.0–1.4.1)复制重发**到新仓库(用新仓库
-   的签名密钥重签),保证旧节点回滚下载不 404;RePanel(改名后 Elyra)里的
-   agent-v* release 保留不动(历史兼容)。
-3. **CI/签名**:
-   - `release-panel.yml` → Elyra,`github.repository` 自动正确;
-   - `release-agent.yml` → Elyra-agent;
-   - 两仓库各设 `ED25519_SIGN_KEY`(内容可相同,权限独立)。
-4. **面板代码两处指针**:
-   - `githubRepo`(ldflag,CI 注入)天然跟随新仓库;
-   - 新增 `githubAgentRepo`(ldflag 注入 `Fyzzp0o0/Elyra-agent`),节点升级/
-     安装命令的 Agent 线解析改用它。
-5. **发布节奏**:先发 Elyra 3.20.0(含 githubAgentRepo 改造)→ 再在
-   Elyra-agent 发 1.5.0(验证新仓库独立构建)→ 交叉验证后视为拆分完成。
+> 用户决策:两个仓库**全部新建**(不使用 rename)。RePanel 保留为历史仓库,
+> 通过一个过渡版本完成老部署的"仓库指针切换"。
 
----
+1. **新建 `Fyzzp0o0/Elyra`**(面板)与 **`Fyzzp0o0/Elyra-agent`**(Agent)。
+   - 保留 Git 历史:把对应代码以 `git subtree/filter` 拆出后作为新仓库的
+     初始历史推入(仓库"年龄"不归零,降低 Actions 风控风险);
+   - 若新仓库首次构建被风控,备用方案 = rename RePanel 为 Elyra(本方案
+     原稿的路径),二者二选一,不叠加操作。
+2. **过渡版 3.19.2(RePanel,拆分开始前最后一个版本)**:
+   - 面板代码新增 `githubAgentRepo` 指针 + `githubRepo` 默认值切换逻辑;
+   - 老部署升级到 3.19.2 后:自升级检查指向 `Fyzzp0o0/Elyra`,
+     Agent 线解析指向 `Fyzzp0o0/Elyra-agent`;
+   - 之后 Elyra 4.0.0 发布,老用户即可一路升级上去。
+3. **Agent 历史 release 迁移**:`agent-v1.0.0 ~ agent-v1.4.1` 全部资产复制
+   重发到 Elyra-agent(用新仓库签名密钥重签);RePanel 原资产保留不动。
+4. **CI/签名**:两仓库各自独立 workflow 与 `ED25519_SIGN_KEY`(内容可相同)。
+5. **发布顺序**:
+   ① RePanel 3.19.2(过渡)→ ② Elyra 4.0.0 → ③ Elyra-agent 2.0.0
+   → ④ 交叉验证(新面板升级新 Agent / 老 Agent 挂新面板)→ 拆分完成。
 
 ## 五、品牌迁移方案(Elyra / Elyra-agent)
 
@@ -182,14 +180,21 @@ release 名称。**一律 Elyra / Elyra-agent**。
 
 ### 5.2 系统级名称层(新老共存,兼容优先)
 
-| 项 | 现状 | 迁移策略 |
+### 新装命名清单(用户已确认)
+
+| 项 | Elyra(面板) | Elyra-agent(Agent) |
 |---|---|---|
-| 面板 systemd | `flyx-panel` | 新装用 `elyra-panel`;老部署**保留旧名**,提供可选 `rename-to-elyra.sh` 迁移脚本(自动备份) |
-| 面板目录 | `/opt/flyx-panel` | 同上:新装 `/opt/elyra-panel`;老部署不变 |
-| Agent systemd/目录 | `flyx-agent` / `/etc/flyx-agent` | 同上:新装 `elyra-agent`;老节点不变(面板对两种服务名均兼容) |
-| 二进制 | `paneld` / `flyx-agent` | 面板保持 `paneld`;Agent 新发布为 `elyra-agent`(install.sh 软链 `flyx-agent` 兼容旧路径) |
-| 环境变量 | `FLYX_VERSION`/`FLUX_VERSION` | **双读**:新装写 `ELYRA_VERSION`,面板兼容读旧名(3.20.0 起) |
-| 配置/镜像 | config.json 无品牌字段;无 Docker 主部署 | 无需迁移 |
+| 项目目录 | `/opt/elyra-panel` | `/etc/elyra-agent` |
+| 项目名称 | Elyra | Elyra-agent |
+| systemd 服务 | `elyra-panel.service` | `elyra-agent.service` |
+| 二进制 | `paneld`(不变) | `elyra-agent`(软链 `flyx-agent` 兼容) |
+| 环境变量 | `ELYRA_VERSION`(兼容读 `FLYX_VERSION`) | config.json 无品牌字段 |
+
+| 项 | 现状(老部署) | 迁移策略 |
+|---|---|---|
+| 面板 systemd/目录 | `flyx-panel` / `/opt/flyx-panel` | 老部署**零强制变更**;可选迁移脚本(备份后重命名) |
+| Agent systemd/目录 | `flyx-agent` / `/etc/flyx-agent` | 同上,老节点不变(面板兼容两种服务名) |
+| 配置/镜像 | 无品牌字段;无 Docker 主部署 | 无需迁移 |
 
 ### 5.3 不做的事(风险控制)
 
@@ -198,6 +203,17 @@ release 名称。**一律 Elyra / Elyra-agent**。
 - 版权声明(NOTICE/LICENSE)原样保留并追加来源说明,不覆盖。
 
 ---
+
+## 五之补充:独立版本线定义(用户已确认)
+
+| 版本线 | 起步版本 | 规则 | tag |
+|---|---|---|---|
+| Elyra(面板) | **4.0.0** | bug 修复/小功能 → 修订位 +1(4.0.1);大功能 → 次版本 +1(4.1.0);重大重构 → 主版本 +1(5.0.0) | `4.0.0`(纯数字) |
+| Elyra-agent | **2.0.0** | 同上(2.0.1 / 2.1.0 / 3.0.0) | `agent-v2.0.0`(前缀不变) |
+
+- 面板解析器只认 `agent-v*` 前缀,不受版本位变化影响;
+- 面板与 Agent **独立发版**:面板升级不要求 Agent 升级,反之亦然;
+- 协议兼容矩阵见 §2.4;老线(面板 3.x / Agent 1.x)发布停止,仅保留历史资产。
 
 ## 六、现有部署的升级与回滚路径
 
