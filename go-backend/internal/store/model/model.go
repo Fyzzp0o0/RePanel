@@ -74,12 +74,15 @@ type ForwardPort struct {
 func (ForwardPort) TableName() string { return "forward_port" }
 
 type Node struct {
-	ID                      int64          `gorm:"primaryKey;autoIncrement"`
-	Name                    string         `gorm:"type:varchar(100);not null"`
-	Remark                  sql.NullString `gorm:"column:remark;type:text"`
-	ExpiryTime              sql.NullInt64  `gorm:"column:expiry_time"`
-	RenewalCycle            sql.NullString `gorm:"column:renewal_cycle;type:varchar(20)"`
-	Secret                  string         `gorm:"type:varchar(100);not null"`
+	ID           int64          `gorm:"primaryKey;autoIncrement"`
+	Name         string         `gorm:"type:varchar(100);not null"`
+	Remark       sql.NullString `gorm:"column:remark;type:text"`
+	ExpiryTime   sql.NullInt64  `gorm:"column:expiry_time"`
+	RenewalCycle sql.NullString `gorm:"column:renewal_cycle;type:varchar(20)"`
+	Secret       string         `gorm:"type:varchar(100);not null"`
+	// BootstrapToken 是一次性引导 Token:节点安装命令携带,首次连接
+	// 注册换取长期 Secret 后清空。
+	BootstrapToken          sql.NullString `gorm:"column:bootstrap_token;type:varchar(100)"`
 	ServerIP                string         `gorm:"column:server_ip;type:varchar(100);not null"`
 	ServerIPV4              sql.NullString `gorm:"column:server_ip_v4;type:varchar(100)"`
 	ServerIPV6              sql.NullString `gorm:"column:server_ip_v6;type:varchar(100)"`

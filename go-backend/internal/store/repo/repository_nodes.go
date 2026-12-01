@@ -2,6 +2,7 @@ package repo
 
 import (
 	"errors"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -147,4 +148,44 @@ func (r *Repository) ListNodes() ([]map[string]interface{}, error) {
 		})
 	}
 	return items, nil
+}
+
+// GetNodeByBootstrapToken returns the node whose one-time bootstrap token
+// matches. Empty tokens never match.
+func (r *Repository) GetNodeByBootstrapToken(token string) (*model.Node, error) {
+	if r == nil || r.db == nil {
+		return nil, errors.New("repository not initialized")
+	}
+	if strings.TrimSpace(token) == "" {
+		return nil, nil
+	}
+	var n model.Node
+	err := r.db.Where("bootstrap_token = ?", token).First(&n).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &n, nil
+}
+
+// RotateNodeSecretAndClearToken swaps the node's long-term secret and
+// consumes its bootstrap token atomically.
+func (r *Repository) RotateNodeSecretAndClearToken(nodeID int64, newSecret string) error {
+	if r == nil || r.db == nil {
+		return errors.New("repository not initialized")
+	}
+	return r.db.Model(&model.Node{}).Where("id = ?", nodeID).Updates(map[string]interface{}{
+		"secret":          newSecret,
+		"bootstrap_token": "",
+	}).Error
+}
+
+// SetNodeBootstrapToken stores the one-time install token for a node.
+func (r *Repository) SetNodeBootstrapToken(nodeID int64, token string) error {
+	if r == nil || r.db == nil {
+		return errors.New("repository not initialized")
+	}
+	return r.db.Model(&model.Node{}).Where("id = ?", nodeID).Update("bootstrap_token", token).Error
 }

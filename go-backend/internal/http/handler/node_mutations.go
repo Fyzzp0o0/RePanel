@@ -387,9 +387,14 @@ func (h *Handler) nodeInstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	secret, err := h.repo.GetNodeSecret(req.ID)
-	if err != nil {
+	if _, err := h.repo.GetNodeSecret(req.ID); err != nil {
 		response.WriteJSON(w, response.ErrDefault("服务器不存在"))
+		return
+	}
+	// 一次性引导 Token:安装命令携带,Agent 首连注册换取长期 Secret。
+	bootstrapToken := newTunnelSecret() // 64 hex,与隧道 Secret 同强度
+	if err := h.repo.SetNodeBootstrapToken(req.ID, bootstrapToken); err != nil {
+		response.WriteJSON(w, response.Err(-2, err.Error()))
 		return
 	}
 	panelAddr, err := h.repo.GetViteConfigValue("ip")
@@ -417,11 +422,11 @@ func (h *Handler) nodeInstall(w http.ResponseWriter, r *http.Request) {
 
 	var cmd string
 	if enabled {
-		cmd = fmt.Sprintf("curl -L %s/https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=true PROXY_URL=%s VERSION=%s ./install.sh -a %s -s %s",
-			proxyURL, githubRepo, agentTag, proxyURL, agentVersion, address, secret)
+		cmd = fmt.Sprintf("curl -L %s/https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=true PROXY_URL=%s VERSION=%s ./install.sh -a %s -t %s",
+			proxyURL, githubRepo, agentTag, proxyURL, agentVersion, address, bootstrapToken)
 	} else {
-		cmd = fmt.Sprintf("curl -L https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=false VERSION=%s ./install.sh -a %s -s %s",
-			githubRepo, agentTag, agentVersion, address, secret)
+		cmd = fmt.Sprintf("curl -L https://github.com/%s/releases/download/%s/install.sh -o ./install.sh && chmod +x ./install.sh && PROXY_ENABLED=false VERSION=%s ./install.sh -a %s -t %s",
+			githubRepo, agentTag, agentVersion, address, bootstrapToken)
 	}
 	// The script installs the agent as a systemd service (OpenRC on Alpine),
 	// whatever the requested mode was: bare-metal deployment is the only way.

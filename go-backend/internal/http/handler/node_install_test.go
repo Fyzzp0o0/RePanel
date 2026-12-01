@@ -113,7 +113,7 @@ func TestNodeInstallCommandIsSystemdOnly(t *testing.T) {
 	for _, want := range []string{
 		"releases/download/agent-v1.0.0/install.sh",
 		"panel.example.com:6365",
-		"-s install-node",
+		"-t ",
 	} {
 		if !strings.Contains(out.Data.Script, want) {
 			t.Fatalf("install command missing %q: %s", want, out.Data.Script)

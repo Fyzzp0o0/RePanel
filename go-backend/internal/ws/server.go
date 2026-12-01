@@ -1,6 +1,8 @@
 package ws
 
 import (
+	crand "crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -195,8 +197,13 @@ func (s *Server) SetUserAuthStateLookup(fn func(userID int64) (*auth.UserAuthSta
 
 // nodeSecretHeader is the WebSocket handshake header carrying the node
 // secret (preferred). The query parameter form is kept for agents older
-// than 1.1.0.
+// than 1.1.0. The response header of the same name carries a rotated
+// secret back to the agent during bootstrap registration.
 const nodeSecretHeader = "X-Flyx-Secret"
+
+// nodeBootstrapHeader carries the one-time bootstrap token for first
+// registration (agent 1.2.0+).
+const nodeBootstrapHeader = "X-Flyx-Bootstrap"
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
@@ -206,8 +213,25 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// 兼容旧版 Agent(1.0.0 及更早):secret 在查询参数中。
 		secret = query.Get("secret")
 	}
+	bootstrap := strings.TrimSpace(r.Header.Get(nodeBootstrapHeader))
 
 	if typeVal == "1" {
+		// 一次性引导注册(Agent 1.2.0+):Token 换取长期 Secret。
+		if bootstrap != "" {
+			node, err := s.repo.GetNodeByBootstrapToken(bootstrap)
+			if err != nil || node == nil {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
+			newSecret := randomNodeSecret()
+			if err := s.repo.RotateNodeSecretAndClearToken(node.ID, newSecret); err != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+				return
+			}
+			respHeader := http.Header{nodeSecretHeader: []string{newSecret}}
+			s.handleNodeWithHeader(w, r, node.ID, newSecret, respHeader)
+			return
+		}
 		node, err := s.repo.GetNodeBySecret(secret)
 		if err != nil || node == nil {
 			if err == nil && s.serveUninstalledNode(w, r, secret) {
@@ -277,7 +301,11 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request, userID int6
 }
 
 func (s *Server) handleNode(w http.ResponseWriter, r *http.Request, nodeID int64, secret string) {
-	conn, err := s.upgrader.Upgrade(w, r, nil)
+	s.handleNodeWithHeader(w, r, nodeID, secret, nil)
+}
+
+func (s *Server) handleNodeWithHeader(w http.ResponseWriter, r *http.Request, nodeID int64, secret string, respHeader http.Header) {
+	conn, err := s.upgrader.Upgrade(w, r, respHeader)
 	if err != nil {
 		return
 	}
@@ -783,4 +811,13 @@ func startKeepalive(cw *connWrap, done <-chan struct{}, validate func() bool) {
 			}
 		}
 	}
+}
+
+// randomNodeSecret returns a fresh 32-hex-char node secret.
+func randomNodeSecret() string {
+	buf := make([]byte, 16)
+	if _, err := crand.Read(buf); err != nil {
+		panic(fmt.Sprintf("secure: entropy source failed: %v", err))
+	}
+	return hex.EncodeToString(buf)
 }
